@@ -1,0 +1,52 @@
+package com.silviticas.common.data
+
+import androidx.annotation.Keep
+import kotlinx.serialization.Serializable
+
+const val DEFAULT_PASSWORD_LENGTH = 10f
+
+@Keep
+@Serializable
+data class UserSettings(
+    val keyPassPassword: String? = null,
+    val dbPassword: String? = null,
+    @Deprecated("Use passwordConfig instead")
+    val defaultPasswordLength: Float = DEFAULT_PASSWORD_LENGTH,
+    val backupKey: String? = null,
+    val isBiometricEnable: Boolean = false,
+    val backupDirectory: String? = null,
+    val backupTime: Long? = null,
+    val autoBackupEnable: Boolean = false,
+    val overrideAutoBackup: Boolean = false,
+    val lastAppVersion: Int? = null,
+    val currentAppVersion: Int? = null,
+    val passwordConfig: PasswordConfig = PasswordConfig.Initial,
+    val passwordHint: String? = null,
+    val biometricLoginTimeoutEnable: Boolean? = null,
+    val lastPasswordLoginTime: Long? = null,
+    val lastKeyPhraseEnterTime: Long? = null,
+    val autoLockEnabled: Boolean? = true,
+    /** 启动时检查新版本 */
+    val autoUpdateEnabled: Boolean = true,
+    /** 上次成功检查更新的时间戳，null 表示从未检查 */
+    val lastUpdateCheckTime: Long? = null,
+    /*
+     * 以下四个字段属于已下线的"自定义壁纸"功能。
+     * 不能直接删除：UserSettings 以 kotlinx.serialization 存成 user-settings.json，
+     * 解码用的是默认 Json（未开 ignoreUnknownKeys），老用户文件里带着这四个键，
+     * 删掉字段会直接抛 SerializationException，连带 dbPassword 一起读不出来，
+     * 表现为"打开就要求重新设密码"。等哪天给序列化加上 ignoreUnknownKeys 再一起移除。
+     */
+    /** 已下线：锁屏自定义背景 */
+    val lockBackgroundUri: String? = null,
+    /** 已下线：锁屏背景模糊开关 */
+    val lockBackgroundBlur: Boolean = true,
+    /** 已下线：应用内自定义背景 */
+    val appBackgroundUri: String? = null,
+    /** 已下线：应用内背景模糊开关 */
+    val appBackgroundBlur: Boolean = true,
+    /** 用户自建的站点；账号用 provider 字段存 site.key，一个站点可挂多个账号 */
+    val customSites: List<CustomSite> = emptyList()
+) {
+  fun isKeyPresent() = backupKey != null
+}

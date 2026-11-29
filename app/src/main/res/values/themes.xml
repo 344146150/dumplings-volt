@@ -1,0 +1,57 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Base application theme. -->
+    <style name="Theme.KeyPass" parent="Theme.Material3.Light.NoActionBar">
+        <!--Color-->
+        <item name="colorPrimary">@color/keypass_blue_700</item>
+        <item name="colorPrimaryContainer">@color/keypass_orange_500</item>
+        <item name="colorTertiaryContainer">@color/blue_800</item>
+        <item name="colorPrimaryVariant">@color/keypass_blue_800</item>
+        <item name="colorSecondary">@color/keypass_orange_500</item>
+        <item name="colorSecondaryVariant">@color/keypass_orange_400</item>
+
+        <item name="colorOnPrimarySurface">@color/keypass_blue_100</item>
+
+
+        <item name="android:colorBackground">@color/keypass_blue_50</item>
+        <item name="colorSurface">@color/keypass_white_50</item>
+        <item name="colorPrimarySurfaceVariant">?attr/colorPrimaryVariant</item>
+        <item name="colorError">@color/keypass_red_400</item>
+
+        <item name="colorOnPrimary">@color/keypass_white_50</item>
+        <item name="colorOnSecondary">@color/keypass_black_900</item>
+        <item name="colorOnBackground">@color/keypass_black_900</item>
+        <item name="colorOnSurface">@color/keypass_black_900</item>
+        <item name="colorOnError">@color/keypass_black_900</item>
+
+        <item name="scrimBackground">@color/keypass_white_50_alpha_060</item>
+        <item name="android:statusBarColor">@color/keypass_blue_50_alpha_060</item>
+        <item name="android:navigationBarColor">@color/nav_bar</item>
+
+        <!--Typography-->
+        <item name="textAppearanceDisplayLarge">@style/TextAppearance.KeyPass.DisplayLarge</item>
+        <item name="textAppearanceDisplayMedium">@style/TextAppearance.KeyPass.DisplayMedium</item>
+        <item name="textAppearanceDisplaySmall">@style/TextAppearance.KeyPass.DisplaySmall</item>
+        <item name="textAppearanceHeadlineLarge">@style/TextAppearance.KeyPass.HeadlineLarge</item>
+        <item name="textAppearanceHeadlineMedium">@style/TextAppearance.KeyPass.HeadlineMedium</item>
+        <item name="textAppearanceHeadlineSmall">@style/TextAppearance.KeyPass.HeadlineSmall</item>
+        <item name="textAppearanceTitleLarge">@style/TextAppearance.KeyPass.TitleLarge</item>
+        <item name="textAppearanceTitleMedium">@style/TextAppearance.KeyPass.TitleMedium</item>
+        <item name="textAppearanceTitleSmall">@style/TextAppearance.KeyPass.TitleSmall</item>
+        <item name="textAppearanceBodyLarge">@style/TextAppearance.KeyPass.BodyLarge</item>
+        <item name="textAppearanceBodyMedium">@style/TextAppearance.KeyPass.BodyMedium</item>
+        <item name="textAppearanceBodySmall">@style/TextAppearance.KeyPass.BodySmall</item>
+        <item name="textAppearanceLabelLarge">@style/TextAppearance.KeyPass.LabelLarge</item>
+        <item name="textAppearanceLabelMedium">@style/TextAppearance.KeyPass.LabelMedium</item>
+        <item name="textAppearanceLabelSmall">@style/TextAppearance.KeyPass.LabelSmall</item>
+
+        <!--Styles-->
+        <item name="bottomSheetStyle">@style/Widget.MaterialComponents.BottomSheet.Modal</item>
+
+        <!--System/Platform attributes-->
+        <item name="android:windowBackground">?android:colorBackground</item>
+        <item name="android:windowLightStatusBar" tools:ignore="NewApi">true</item>
+        <!-- Customize your theme here. -->
+
+    </style>
+
+</resources>

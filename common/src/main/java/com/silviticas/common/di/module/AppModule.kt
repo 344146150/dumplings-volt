@@ -1,0 +1,196 @@
+package com.silviticas.common.di.module
+
+import android.content.Context
+import android.content.pm.ApplicationInfo
+import android.database.sqlite.SQLiteException
+import androidx.room.Room
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
+import com.silviticas.common.AppDatabase
+import com.silviticas.common.DB_VERSION_3
+import com.silviticas.common.DB_VERSION_4
+import com.silviticas.common.DB_VERSION_5
+import com.silviticas.common.DB_VERSION_6
+import com.silviticas.common.DB_VERSION_7
+import com.silviticas.common.DB_VERSION_8
+import com.silviticas.common.DB_VERSION_9
+import com.silviticas.common.R
+import com.silviticas.common.utils.getRandomString
+import com.silviticas.common.utils.getUserSettingsOrNull
+import com.silviticas.common.utils.setDatabasePassword
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.runBlocking
+import net.zetetic.database.sqlcipher.SQLiteDatabase
+import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
+import java.nio.charset.Charset
+import javax.inject.Singleton
+
+@Module
+@InstallIn(SingletonComponent::class)
+object AppModule {
+
+    @Provides
+    @Singleton
+    fun getDb(@ApplicationContext context: Context): AppDatabase {
+        // 库名必须与显示名解耦：app_name 已改为中文「饺子馅儿」，若继续用它做文件名，
+        // 一是路径含中文，二是以后每次改显示名都会指向一个全新空库，用户数据看起来凭空消失。
+        val dbName = context.resolveDbName()
+        context.migrateLegacyDbFiles(dbName)
+        val dbNameEncrypted = "$dbName.encrypted"
+
+        val builder = Room.databaseBuilder(
+            context,
+            AppDatabase::class.java,
+            dbNameEncrypted
+        )
+
+        var userEnteredPassphrase: String
+        var isMigratedFromNonEncryption = false
+
+        runBlocking {
+            val userSettings = context.getUserSettingsOrNull()
+            if (userSettings?.dbPassword == null) {
+                userEnteredPassphrase = getRandomString()
+                isMigratedFromNonEncryption = true
+                context.setDatabasePassword(userEnteredPassphrase)
+            } else {
+                userEnteredPassphrase = userSettings.dbPassword
+            }
+        }
+
+        System.loadLibrary("sqlcipher");
+
+        if (isMigratedFromNonEncryption) {
+            context.migrateNonEncryptedToEncryptedDb(dbName, dbNameEncrypted, userEnteredPassphrase)
+        }
+
+        val passphrase: ByteArray? = getBytes(userEnteredPassphrase)
+        val factory = SupportOpenHelperFactory(passphrase)
+        builder.openHelperFactory(factory)
+        builder.addMigrations(object : Migration(DB_VERSION_3, DB_VERSION_4) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL("ALTER TABLE `account` ADD COLUMN `unique_id` TEXT")
+                database.query("select id,unique_id from `account` where unique_id IS NULL")
+                    .use {
+                        while (it.moveToNext()) {
+                            val id = it.getInt(0)
+                            val query =
+                                "update `account` set `unique_id` = '${getRandomString()}' where `id` = '$id'"
+                            database.execSQL(query)
+                        }
+                    }
+            }
+        })
+        builder.addMigrations(object : Migration(DB_VERSION_4, DB_VERSION_5) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL("ALTER TABLE `account` ADD COLUMN `type` INT DEFAULT 0")
+            }
+        })
+
+        builder.addMigrations(object : Migration(DB_VERSION_6, DB_VERSION_7) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                // Move type = 2, to Default 0, move password to secret
+                database.execSQL("ALTER TABLE `account` ADD COLUMN `secret` TEXT DEFAULT NULL")
+                database.execSQL("UPDATE `account` SET secret = password, password = null, type = 1 WHERE type = 2")
+                database.execSQL("UPDATE `account` SET `unique_id` = '${getRandomString()}' WHERE `unique_id` IS NULL")
+            }
+        })
+        builder.addMigrations(object : Migration(DB_VERSION_7, DB_VERSION_8) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.query("select id from `account` where unique_id IN (SELECT unique_id FROM `account` GROUP BY unique_id HAVING COUNT(unique_id) > 1)")
+                    .use {
+                        while (it.moveToNext()) {
+                            val id = it.getInt(0)
+                            val query =
+                                "update `account` set `unique_id` = '${getRandomString()}' where `id` = '$id'"
+                            database.execSQL(query)
+                        }
+                    }
+            }
+        })
+        builder.addMigrations(object : Migration(DB_VERSION_8, DB_VERSION_9) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                // 互联模块：标记账户所属的第三方平台，NULL 表示普通账户
+                database.execSQL("ALTER TABLE `account` ADD COLUMN `provider` TEXT DEFAULT NULL")
+            }
+        })
+        return builder.build()
+    }
+
+    /** 库名固定为英文，按构建变体区分，避免 debug 与 release 共用同一个库 */
+    private fun Context.resolveDbName(): String {
+        val isDebuggable =
+            (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+        return when {
+            packageName.endsWith(".pro") -> "dumplings_pro"
+            isDebuggable -> "dumplings_debug"
+            else -> "dumplings"
+        }
+    }
+
+    /**
+     * 旧版本把 app_name 当库名，release 是 KeyPass、debug 是 Staging KeyPass。
+     * 改名后必须把旧文件搬到新名字下，否则等于换了一个空库。
+     * 加密库有 -wal / -shm / -journal 附属文件，必须一起搬，不然库会损坏。
+     */
+    private fun Context.migrateLegacyDbFiles(targetName: String) {
+        // 旧版本用 app_name 当库名：release 是 KeyPass、debug 是 Staging KeyPass、pro 是 KeyPass Pro。
+        // 优先搬当前变体对应的那个；找不到再按其他名字兜底 ——
+        // 否则重新签个变体安装就会读到空库，看起来像账户全丢了。
+        val preferred = when (targetName) {
+            "dumplings_debug" -> "Staging KeyPass"
+            "dumplings_pro" -> "KeyPass Pro"
+            else -> "KeyPass"
+        }
+        val candidates = listOf(preferred) +
+            listOf("Staging KeyPass", "KeyPass", "KeyPass Pro").filter { it != preferred }
+
+        val suffixes = listOf("", "-wal", "-shm", "-journal")
+
+        // 加密库（旧名.encrypted）和迁移前的明文库（旧名）都要处理
+        val pairs = candidates.flatMap { legacyBase ->
+            listOf(
+                "$legacyBase.encrypted" to "$targetName.encrypted",
+                legacyBase to targetName
+            )
+        }
+
+        pairs.forEach { (fromBase, toBase) ->
+            suffixes.forEach { suffix ->
+                val from = getDatabasePath("$fromBase$suffix")
+                val to = getDatabasePath("$toBase$suffix")
+                if (from.exists() && !to.exists()) {
+                    to.parentFile?.mkdirs()
+                    from.renameTo(to)
+                }
+            }
+        }
+    }
+
+    private fun Context.migrateNonEncryptedToEncryptedDb(nonEncryptedDbName: String, encryptedDbName: String, userEnteredPassphrase: String) {
+        try {
+            val oldDb = getDatabasePath(nonEncryptedDbName)
+            val database = SQLiteDatabase.openOrCreateDatabase(oldDb, "", null,null)
+            val encryptedDbPath = getDatabasePath(encryptedDbName).path
+            database.rawExecSQL(
+                "ATTACH DATABASE '$encryptedDbPath' AS encrypted KEY '$userEnteredPassphrase'"
+            )
+            database.rawExecSQL("select sqlcipher_export('encrypted')")
+            database.rawExecSQL("DETACH DATABASE encrypted")
+            database.close()
+            oldDb.delete()
+        } catch (e: SQLiteException) {
+            e.printStackTrace()
+        }
+    }
+
+    private fun getBytes(data: String?): ByteArray? {
+        return if (data != null && data.length != 0) data.toByteArray(Charset.forName("UTF-8")) else ByteArray(
+            0
+        )
+    }
+}
