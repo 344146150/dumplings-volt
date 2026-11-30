@@ -117,7 +117,6 @@ class DetailViewModel @Inject constructor(
     }
     fun generateQrCode(accountModel: AccountModel): Bitmap? {
         val accountJson = Gson().toJson(accountModel)
-        println("JSON String:$accountJson")
 
         val hints = Hashtable<EncodeHintType, String>()
         hints[EncodeHintType.CHARACTER_SET] = "UTF-8"
