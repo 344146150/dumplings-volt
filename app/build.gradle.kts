@@ -23,19 +23,15 @@ val releaseStoreFilePath: String = localProps["RELEASE_STORE_FILE"].orEmpty()
 val hasReleaseSigning: Boolean =
     releaseStoreFilePath.isNotBlank() && file(releaseStoreFilePath).exists()
 
-// 更新检查源，读 local.properties 里的 UPDATE_CHECK_URL。
-// 留空时「自动更新」开关仍然可用，但检查会如实返回"未配置更新源"，不假装成功。
-val updateCheckUrl: String = rootProject.file("local.properties").let { file ->
-    if (!file.exists()) {
-        ""
-    } else {
-        file.readLines()
-            .firstOrNull { it.trimStart().startsWith("UPDATE_CHECK_URL") }
-            ?.substringAfter("=")
-            ?.trim()
-            ?: ""
-    }
-}
+// 调试用：local.properties 里写 UPDATE_FAKE=true，debug 包会假装检测到一个新版本，
+// 方便在没有更新源的情况下验证「更新」胶囊的动画。release 包永远拿不到这个分支。
+val fakeUpdate: Boolean = localProps["UPDATE_FAKE"]?.equals("true", ignoreCase = true) == true
+
+// 更新源：优先用 local.properties 的覆盖值，没有就用仓库里的 update.json。
+// 不能只依赖 local.properties——它不入库，换台机器 clone 下来包里就是空字符串，
+// 更新检测会静默失效，属于"坏得没声音"的那类问题。
+val updateCheckUrl: String = localProps["UPDATE_CHECK_URL"]
+    ?: "https://raw.githubusercontent.com/344146150/dumplings-volt/main/update.json"
 
 android {
     compileSdk = 35
@@ -45,10 +41,11 @@ android {
         applicationId = appPackageId
         minSdk = 23
         targetSdk = 35
-        versionCode = 3001
-        versionName = "3.0.1"
+        versionCode = 3604
+        versionName = "3.6.4"
 
         buildConfigField("String", "UPDATE_CHECK_URL", "\"$updateCheckUrl\"")
+        buildConfigField("boolean", "FAKE_UPDATE", "$fakeUpdate")
 
         testInstrumentationRunner = "com.silviticas.dumplings.CustomTestRunner"
         vectorDrawables {
@@ -156,12 +153,16 @@ dependencies {
     implementation(Deps.Compose.uiTooling)
     implementation(Deps.Compose.uiToolingPreview)
     implementation(Deps.Compose.uiViewBinding)
-    implementation(Deps.Compose.materialIconsExtended)
+    // 图标只保留 core（约 49 个基础图标）；项目实际要用的 20 个"扩展"图标已内联到
+    // ui/style/DumplingsIcons.kt，不再依赖 material-icons-extended（10415 个类 / 35MB aar）。
+    implementation("androidx.compose.material:material-icons-core:${Versions.compose}")
     implementation(Deps.Compose.activity)
     implementation(Deps.Compose.runtimeLiveData)
     implementation(Deps.Lifecycle.viewModelCompose)
     implementation(Deps.Lifecycle.viewModelKtx)
     implementation(Deps.Lifecycle.runtimeCompose)
+    // 本工程不直接用 androidx.navigation（导航是 ui/redux 自己实现的），但 hilt-navigation-compose:1.2.0
+    // 会传递引入 navigation-compose:2.5.1。保留这行只是把版本锚到 2.9.1，删掉会静默降级。
     implementation("androidx.navigation:navigation-compose:2.9.1")
 
     implementation("androidx.compose.material3:material3:1.4.0-alpha14")

@@ -45,16 +45,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowBackIosNew
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Link
-import androidx.compose.material.icons.rounded.Password
-import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -88,7 +81,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.silviticas.common.constants.ScannerType
+import com.silviticas.dumplings.ui.style.DumplingsIcons
 import com.silviticas.common.data.AccountModel
 import com.silviticas.common.utils.PasswordGenerator
 import com.silviticas.common.utils.TOTPHelper
@@ -97,7 +90,6 @@ import com.silviticas.dumplings.ui.detail.components.DeleteConfirmation
 import com.silviticas.dumplings.ui.nav.LocalUserSettings
 import com.silviticas.dumplings.ui.redux.actions.CopyToClipboard
 import com.silviticas.dumplings.ui.redux.actions.GoBackAction
-import com.silviticas.dumplings.ui.redux.actions.NavigationAction
 import com.silviticas.dumplings.ui.redux.actions.ToastAction
 import com.silviticas.dumplings.ui.redux.states.AccountDetailState
 import com.silviticas.dumplings.ui.style.GlassChip
@@ -150,8 +142,6 @@ fun AccountDetailPage(
     viewModel: DetailViewModel = hiltViewModel()
 ) {
     val dispatchAction = rememberDispatcher()
-    val generatedQrCodeBitmap = remember { mutableStateOf<Bitmap?>(null) }
-    val showDialog = remember { mutableStateOf(false) }
     val showDeleteDialog = remember { mutableStateOf(false) }
 
     val accountModel = viewModel.accountModel.collectAsState().value
@@ -174,34 +164,6 @@ fun AccountDetailPage(
             onDismiss()
         } else {
             dispatchAction(GoBackAction)
-        }
-    }
-
-    val launcher = rememberLauncherForActivityResult(QRScanner()) {
-        when (it.type) {
-            ScannerType.Password -> {
-                viewModel.setAccountModel(accountModel.copy(password = it.scannedText))
-            }
-            ScannerType.Secret -> {
-                it.scannedText ?: return@rememberLauncherForActivityResult
-                var totp: TOTPHelper? = null
-                try {
-                    totp = TOTPHelper(it.scannedText)
-                } catch (e: MalformedURLException) {
-                    dispatchAction(ToastAction(R.string.invalid_secret_key))
-                    return@rememberLauncherForActivityResult
-                }
-                var newAccountModel = accountModel.copy(secret = totp.secret)
-
-                if (newAccountModel.title.isNullOrEmpty()) {
-                    newAccountModel = newAccountModel.copy(title = totp.label)
-                }
-
-                if (newAccountModel.username.isNullOrEmpty()) {
-                    newAccountModel = newAccountModel.copy(username = totp.issuer)
-                }
-                viewModel.setAccountModel(newAccountModel)
-            }
         }
     }
 
@@ -236,11 +198,7 @@ fun AccountDetailPage(
                 isEditing = accountModel.id != null,
                 compact = compact,
                 backPressed = goBack,
-                onDeleteAccount = { showDeleteDialog.value = true },
-                generateQrCodeClicked = {
-                    showDialog.value = true
-                    generatedQrCodeBitmap.value = viewModel.generateQrCode(accountModel)
-                }
+                onDeleteAccount = { showDeleteDialog.value = true }
             )
 
             Box(
@@ -273,7 +231,6 @@ fun AccountDetailPage(
                     copyToClipboardClicked = { value ->
                         dispatchAction(CopyToClipboard(value))
                     },
-                    scanClicked = { launcher.launch(it) },
                     // 点一条关联账户 = 把当前账户归到它所在的分组，不跳转到对方详情页
                     onBindLinked = { linked ->
                         val target = linked.provider
@@ -300,10 +257,30 @@ fun AccountDetailPage(
             }
         }
 
-        if (showDialog.value) {
-            QrCodeDialog(
-                imageBitmap = generatedQrCodeBitmap.value?.asImageBitmap(),
-                onDismiss = { showDialog.value = false }
+    }
+
+    // 自动归类提示：淡入 → 停 1.1s → 淡出，总计 1.5s
+    val privacyMarked by viewModel.privacyJustMarked.collectAsState()
+    LaunchedEffect(privacyMarked) {
+        if (privacyMarked) {
+            kotlinx.coroutines.delay(1500)
+            viewModel.consumePrivacyMarked()
+        }
+    }
+    androidx.compose.animation.AnimatedVisibility(
+        visible = privacyMarked,
+        enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(200)),
+        exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(200))
+    ) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Text(
+                text = "已为您自动添加到隐私",
+                fontSize = 14.sp,
+                color = Color.White,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(Color(0xE617191F))
+                    .padding(horizontal = 18.dp, vertical = 10.dp)
             )
         }
     }
@@ -324,8 +301,7 @@ private fun AccountDetailTopBar(
     isEditing: Boolean,
     compact: Boolean,
     backPressed: () -> Unit,
-    onDeleteAccount: () -> Unit,
-    generateQrCodeClicked: () -> Unit
+    onDeleteAccount: () -> Unit
 ) {
     Row(
         modifier = Modifier
@@ -334,7 +310,7 @@ private fun AccountDetailTopBar(
         verticalAlignment = Alignment.CenterVertically
     ) {
         GlassIconButton(
-            icon = Icons.Rounded.ArrowBackIosNew,
+            icon = DumplingsIcons.ArrowBackIosNew,
             contentDescription = "返回",
             onClick = backPressed
         )
@@ -348,25 +324,7 @@ private fun AccountDetailTopBar(
                 modifier = Modifier.testTag("action_delete"),
                 onClick = onDeleteAccount
             )
-            if (!compact) {
-                Spacer(modifier = Modifier.width(10.dp))
-                GlassIconButton(
-                    icon = Icons.Rounded.QrCode2,
-                    contentDescription = "导出为二维码",
-                    modifier = Modifier.testTag("action_export_qr"),
-                    onClick = generateQrCodeClicked
-                )
-            }
         }
-
-        // 「生成密码」Tab 已下线，密码配置入口一并停用（页面代码仍保留）
-        // Spacer(modifier = Modifier.width(10.dp))
-        // GlassIconButton(
-        //     icon = Icons.Rounded.Password,
-        //     contentDescription = "打开密码配置",
-        //     modifier = Modifier.testTag("action_configure_password"),
-        //     onClick = { dispatchAction(NavigationAction(PasswordGeneratorState(showDock = false))) }
-        // )
     }
 }
 
@@ -379,7 +337,6 @@ private fun AccountDetailGlassContent(
     showLinkSection: Boolean,
     updateAccountModel: (AccountModel) -> Unit,
     copyToClipboardClicked: (String) -> Unit,
-    scanClicked: (Int) -> Unit,
     onBindLinked: (AccountModel) -> Unit,
     onUnbind: () -> Unit,
     onSaveClicked: () -> Unit
@@ -394,6 +351,7 @@ private fun AccountDetailGlassContent(
         if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation()
 
     var linkExpanded by rememberSaveable { mutableStateOf(false) }
+    var parentExpanded by rememberSaveable { mutableStateOf(false) }
 
     val tagList = remember(accountModel.tags) {
         accountModel.tags
@@ -435,7 +393,18 @@ private fun AccountDetailGlassContent(
         Spacer(modifier = Modifier.height(26.dp))
 
         if (compact) {
-            // compact：只有账号与密码。字段名本身就是标题，所以不再叠一层分组标题
+            // compact：昵称 + 账号 + 密码。昵称是给人看的，账号是给登录用的，两者不再挤在一个字段里
+            GlassTextField(
+                label = stringResource(id = R.string.detail_compact_nickname),
+                value = accountModel.title,
+                onValueChange = {
+                    updateAccountModel(accountModel.copy(title = it))
+                },
+                testTag = "compactNickname"
+            )
+
+            Spacer(modifier = Modifier.height(14.dp))
+
             GlassTextField(
                 label = stringResource(id = R.string.detail_compact_account),
                 value = accountModel.username,
@@ -466,11 +435,25 @@ private fun AccountDetailGlassContent(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 trailing = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                                                // 「生成」始终可用；有内容时再并列一个眼睛
                         SmallIconAction(
-                            icon = if (passwordVisible) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
-                            contentDescription = if (passwordVisible) "隐藏密码" else "显示密码",
-                            onClick = { passwordVisible = !passwordVisible }
+                            icon = DumplingsIcons.Password,
+                            contentDescription = stringResource(id = R.string.detail_generate_password),
+                            onClick = {
+                                updateAccountModel(
+                                    accountModel.copy(
+                                        password = PasswordGenerator(passwordConfig).generatePassword()
+                                    )
+                                )
+                            }
                         )
+                        if (!accountModel.password.isNullOrEmpty()) {
+                            SmallIconAction(
+                                icon = if (passwordVisible) DumplingsIcons.VisibilityOff else DumplingsIcons.Visibility,
+                                contentDescription = if (passwordVisible) "隐藏密码" else "显示密码",
+                                onClick = { passwordVisible = !passwordVisible }
+                            )
+                        }
                         CopyTrailing(
                             value = accountModel.password,
                             onClick = copyToClipboardClicked
@@ -481,28 +464,6 @@ private fun AccountDetailGlassContent(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                GlassChip(
-                    text = stringResource(id = R.string.detail_generate_password),
-                    icon = Icons.Rounded.Refresh,
-                    onClick = {
-                        updateAccountModel(
-                            accountModel.copy(
-                                password = PasswordGenerator(passwordConfig).generatePassword()
-                            )
-                        )
-                    }
-                )
-                GlassChip(
-                    text = stringResource(id = R.string.detail_scan_fill),
-                    icon = Icons.Rounded.Password,
-                    onClick = { scanClicked(ScannerType.Password) }
-                )
-            }
         } else {
             GlassSection(title = stringResource(id = R.string.detail_section_account)) {
                 GlassTextField(
@@ -544,7 +505,7 @@ private fun AccountDetailGlassContent(
                     trailing = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             SmallIconAction(
-                                icon = if (passwordVisible) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                                icon = if (passwordVisible) DumplingsIcons.VisibilityOff else DumplingsIcons.Visibility,
                                 contentDescription = if (passwordVisible) "隐藏密码" else "显示密码",
                                 onClick = { passwordVisible = !passwordVisible }
                             )
@@ -556,28 +517,6 @@ private fun AccountDetailGlassContent(
                     }
                 )
 
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    GlassChip(
-                        text = stringResource(id = R.string.detail_generate_password),
-                        icon = Icons.Rounded.Refresh,
-                        onClick = {
-                            updateAccountModel(
-                                accountModel.copy(
-                                    password = PasswordGenerator(passwordConfig).generatePassword()
-                                )
-                            )
-                        }
-                    )
-                    GlassChip(
-                        text = stringResource(id = R.string.detail_scan_fill),
-                        icon = Icons.Rounded.Password,
-                        onClick = { scanClicked(ScannerType.Password) }
-                    )
-                }
 
                 GlassTextField(
                     label = stringResource(id = R.string.secret_key),
@@ -586,79 +525,83 @@ private fun AccountDetailGlassContent(
                         updateAccountModel(accountModel.copy(secret = it))
                     },
                     testTag = "secretKey",
-                    trailing = {
-                        SmallIconAction(
-                            icon = Icons.Rounded.QrCode2,
-                            contentDescription = stringResource(id = R.string.scan_password),
-                            onClick = { scanClicked(ScannerType.Secret) }
-                        )
-                    }
+                    trailing = {}
                 )
             }
 
             Spacer(modifier = Modifier.height(22.dp))
 
-            // 链接：只在主页进入的完整编辑页出现；从「互联」进入的编辑页不提供
-            if (showLinkSection) {
-                Spacer(modifier = Modifier.height(22.dp))
+            // 父账号：只允许挂到同一平台下的另一个账号下面，跨平台折叠不起来
+            GlassSection(title = stringResource(id = R.string.detail_section_parent)) {
+                // 平台归属现在是推导出来的，父子候选也要用推导后的 key 比对，否则 site 相同但没手写 provider 的账号会被漏掉
+                fun effectiveKeyOf(a: com.silviticas.common.data.AccountModel): String? =
+                    a.provider?.takeIf { it.isNotBlank() }
+                        ?: com.silviticas.dumplings.ui.style.Providers.providerKeyForSite(a.site)
 
-                GlassSection(title = stringResource(id = R.string.detail_section_links)) {
-                    val unbound = accountModel.provider.isNullOrBlank()
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        GlassDisclosureChip(
-                            text = if (unbound) {
-                                stringResource(id = R.string.detail_link_unlinked)
-                            } else {
-                                stringResource(id = R.string.detail_link_bound, platformName)
-                            },
-                            expanded = linkExpanded,
-                            icon = Icons.Rounded.Link,
-                            onClick = { linkExpanded = !linkExpanded }
-                        )
-                        // 已绑定就给一条撤销路径：不然只有删站点才能解绑
-                        if (!unbound) {
-                            GlassChip(
-                                text = stringResource(id = R.string.detail_link_unbind),
-                                icon = Icons.Rounded.Close,
-                                onClick = onUnbind
+                val currentKey = effectiveKeyOf(accountModel)
+                val currentParent = linkedAccounts.firstOrNull { it.id == accountModel.parentId }
+                val candidates = linkedAccounts.filter {
+                    it.id != accountModel.id &&
+                        effectiveKeyOf(it) == currentKey &&
+                        // 不能选自己的孩子，否则形成环
+                        it.parentId != accountModel.id
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    GlassDisclosureChip(
+                        text = currentParent?.let {
+                            stringResource(
+                                id = R.string.detail_parent_bound,
+                                it.title?.takeIf { t -> t.isNotBlank() } ?: it.username.orEmpty()
                             )
-                        }
+                        } ?: stringResource(id = R.string.detail_parent_unset),
+                        expanded = parentExpanded,
+                        icon = DumplingsIcons.Link,
+                        onClick = { parentExpanded = !parentExpanded }
+                    )
+                    if (currentParent != null) {
+                        GlassChip(
+                            text = stringResource(id = R.string.detail_link_unbind),
+                            icon = Icons.Rounded.Close,
+                            onClick = { updateAccountModel(accountModel.copy(parentId = null)) }
+                        )
                     }
+                }
 
-                    AnimatedVisibility(
-                        visible = linkExpanded,
-                        enter = expandVertically() + fadeIn(),
-                        exit = shrinkVertically() + fadeOut()
-                    ) {
-                        if (linkedAccounts.isEmpty()) {
+                AnimatedVisibility(
+                    visible = parentExpanded,
+                    enter = expandVertically() + fadeIn(),
+                    exit = shrinkVertically() + fadeOut()
+                ) {
+                    if (candidates.isEmpty()) {
+                        Text(
+                            text = stringResource(id = R.string.detail_link_empty_all),
+                            style = Type.FieldLabel
+                        )
+                    } else {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
                             Text(
-                                text = stringResource(id = R.string.detail_link_empty_all),
+                                text = stringResource(id = R.string.detail_parent_tap),
                                 style = Type.FieldLabel
                             )
-                        } else {
-                            Column(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Text(
-                                    text = stringResource(id = R.string.detail_link_tap_to_bind),
-                                    style = Type.FieldLabel
+                            candidates.forEach { candidate ->
+                                LinkAccountRow(
+                                    title = candidate.title?.takeIf { it.isNotBlank() }
+                                        ?: candidate.username.orEmpty(),
+                                    username = candidate.username.orEmpty(),
+                                    platform = providerLabel(candidate.provider, sites),
+                                    onClick = {
+                                        updateAccountModel(accountModel.copy(parentId = candidate.id))
+                                        parentExpanded = false
+                                    }
                                 )
-                                linkedAccounts.forEach { linked ->
-                                    // 只列名称与账号，密码这类敏感字段不在这里出现；
-                                    // 平台名做行尾灰字，避免跨平台重名时分不清
-                                    LinkAccountRow(
-                                        title = linked.title?.takeIf { it.isNotBlank() }
-                                            ?: linked.username.orEmpty(),
-                                        username = linked.username.orEmpty(),
-                                        platform = providerLabel(linked.provider, sites),
-                                        onClick = { onBindLinked(linked) }
-                                    )
-                                }
                             }
                         }
                     }
@@ -682,7 +625,19 @@ private fun AccountDetailGlassContent(
                     }
                 )
 
-                // 附注（notes）已按需求去掉输入入口；字段保留，旧数据不丢也不影响备份
+                GlassTextField(
+                    label = stringResource(id = R.string.notes_optional),
+                    value = accountModel.notes,
+                    onValueChange = {
+                        updateAccountModel(accountModel.copy(notes = it))
+                    },
+                    testTag = "notes"
+                )
+
+                Text(
+                    text = stringResource(id = R.string.detail_notes_hint),
+                    style = Type.FieldLabel
+                )
 
                 // 原「标签」分组的自由标签挪到这里，主页按 tag 筛选仍可用
                 GlassTextField(
@@ -737,7 +692,7 @@ private fun CopyTrailing(value: String?, onClick: (String) -> Unit) {
         return
     }
     SmallIconAction(
-        icon = Icons.Rounded.ContentCopy,
+        icon = DumplingsIcons.ContentCopy,
         contentDescription = "复制到剪贴板",
         onClick = { onClick(value) }
     )
@@ -763,64 +718,6 @@ private fun SmallIconAction(
             modifier = Modifier.size(17.dp),
             tint = Palette.TextSecondary
         )
-    }
-}
-
-@Composable
-private fun QrCodeDialog(imageBitmap: ImageBitmap?, onDismiss: () -> Unit) {
-    var download by remember { mutableStateOf(false) }
-    val context = LocalContext.current
-
-    Dialog(onDismissRequest = onDismiss) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(Color.White, Shapes.PanelCorner)
-                .padding(24.dp)
-        ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    text = "二维码",
-                    style = TextStyle(
-                        fontFamily = FontFamily.SansSerif,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp,
-                        color = Palette.TextPrimary
-                    )
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-                if (imageBitmap != null) {
-                    Image(
-                        bitmap = imageBitmap,
-                        contentDescription = null,
-                        modifier = Modifier.size(180.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.height(20.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    GlassChip(
-                        text = "下载二维码",
-                        modifier = Modifier.weight(1f),
-                        onClick = { download = true }
-                    )
-                    GlassChip(
-                        text = stringResource(id = R.string.cancel),
-                        modifier = Modifier.weight(1f),
-                        onClick = onDismiss
-                    )
-                }
-            }
-        }
-
-        if (download && imageBitmap != null) {
-            LaunchedEffect(imageBitmap) {
-                saveQRCodeImage(context = context, imageBitmap = imageBitmap, displayName = "QRCode")
-                download = false
-            }
-        }
     }
 }
 

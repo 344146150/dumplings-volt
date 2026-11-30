@@ -26,10 +26,16 @@ data class UserSettings(
     val lastPasswordLoginTime: Long? = null,
     val lastKeyPhraseEnterTime: Long? = null,
     val autoLockEnabled: Boolean? = true,
-    /** 启动时检查新版本 */
-    val autoUpdateEnabled: Boolean = true,
+    /** 自动检查新版本（含 24 小时周期的后台检查）。默认关闭：这是唯一会主动出网的行为，交给用户自己开 */
+    val autoUpdateEnabled: Boolean = false,
     /** 上次成功检查更新的时间戳，null 表示从未检查 */
     val lastUpdateCheckTime: Long? = null,
+    /** 已查到但还没告知用户的新版本号（versionCode），null 表示没有待提示的更新 */
+    val pendingUpdateCode: Int? = null,
+    val pendingUpdateVersion: String? = null,
+    val pendingUpdateUrl: String? = null,
+    /** 上次弹出更新提示的时间；忽略后 24 小时内不再打扰 */
+    val lastUpdatePromptTime: Long? = null,
     /*
      * 以下四个字段属于已下线的"自定义壁纸"功能。
      * 不能直接删除：UserSettings 以 kotlinx.serialization 存成 user-settings.json，

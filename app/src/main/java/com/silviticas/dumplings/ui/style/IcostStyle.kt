@@ -58,7 +58,8 @@ fun IcostSearchField(
                     .fillMaxSize()
                     .clip(Shapes.SearchField)
                     .background(Palette.SearchFieldBackground)
-                    .padding(horizontal = 12.dp),
+                    // 胶囊化后左右要留够，否则 28dp 图标按钮会压到圆弧上被裁切
+                    .padding(start = 16.dp, end = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(

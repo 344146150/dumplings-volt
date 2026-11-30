@@ -14,7 +14,6 @@ import com.silviticas.dumplings.ui.redux.actions.StateUpdateAction
 import com.silviticas.dumplings.ui.redux.actions.UpdateContextAction
 import com.silviticas.dumplings.ui.redux.actions.UpdateDialogAction
 import com.silviticas.dumplings.ui.redux.actions.UpdateViewModalAction
-import com.silviticas.dumplings.ui.redux.middlewares.intentNavigationMiddleware
 import com.silviticas.dumplings.ui.redux.middlewares.utilityMiddleware
 import com.silviticas.dumplings.ui.redux.states.BottomSheetState
 import com.silviticas.dumplings.ui.redux.states.DumplingsState
@@ -29,8 +28,6 @@ import org.reduxkotlin.createStore
 object DumplingsRedux {
 
     private var arrPages = mutableListOf<ScreenState>()
-
-    fun getLastScreen() = arrPages.lastOrNull()
 
     private val reducer: Reducer<DumplingsState> = { state, action ->
         if (action is BatchActions) {
@@ -104,7 +101,7 @@ object DumplingsRedux {
         createStore(
             reducer,
             generateDefaultState(),
-            applyMiddleware(utilityMiddleware, intentNavigationMiddleware)
+            applyMiddleware(utilityMiddleware)
         )
 }
 

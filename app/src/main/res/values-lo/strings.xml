@@ -1,10 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="generate_password">ສ້າງລະຫັດຜ່ານ</string>
-    <string name="app_desc">ຕົວຈັດການລະຫັດຜ່ານແບບໂອເພນຊອດ ແລະ ອອບລາຍ. ເກັບຮັກສາ, ຈັດການ ແລະ ຄວບຄຸມຢ່າງປອດໄພ.</string>
-    <string name="home">ໜ້າຫຼັກ</string>
     <string name="delete">ລຶບ</string>
-    <string name="generate_shortcut_short_label">ສ້າງລະຫັດຜ່ານ</string>
     <string name="backup_restored">ກູ້ຄືນຂໍ້ມູນສຳຮອງແລ້ວ</string>
     <string name="invalid_csv">ໄຟລ໌ CSV ບໍ່ຖືກຕ້ອງ</string>
     <string name="invalid_keyphrase">ວະລີລະຫັດ (Keyphrase) ບໍ່ຖືກຕ້ອງ</string>
@@ -16,15 +12,6 @@
     <string name="restore_credentials_desc">ກູ້ຄືນລະຫັດຜ່ານຂອງທ່ານຈາກການສຳຮອງຂໍ້ມູນ</string>
     <string name="send_feedback">ສົ່ງຄຳຄິດເຫັນ</string>
     <string name="send_feedback_desc">ລາຍງານບັນຫາທາງເຕັກນິກ ຫຼື ແນະນຳຄຸນສົມບັດໃໝ່</string>
-    <string name="share">ແບ່ງປັນ</string>
-    <string name="about_us">ກ່ຽວກັບພວກເຮົາ</string>
-    <string name="share_desc">ແບ່ງປັນແອັບໃຫ້ຜູ້ອື່ນ</string>
-    <string name="about_us_desc">ລາຍລະອຽດກ່ຽວກັບພວກເຮົາ</string>
-    <string name="app_developer">ຜູ້ພັດທະນາ</string>
-    <string name="app_developer_x">X (Twitter ເກົ່າ)</string>
-    <string name="app_developer_linkedin">LinkedIn</string>
-    <string name="source_code">ຊອດໂຄດ (Source Code)</string>
-    <string name="app_developer_github">Github</string>
     <string name="password">ລະຫັດຜ່ານ</string>
     <string name="copied_to_clipboard">ຄັດລອກໄປທີ່ຄລິບບອດແລ້ວ</string>
     <string name="login_to_enter_keypass">ເຂົ້າສູ່ລະບົບເພື່ອໃຊ້ Dumplings</string>
@@ -33,12 +20,10 @@
     <string name="delete_account_msg">ທ່ານຕ້ອງການລຶບບັນຊີນີ້ແທ້ຫຼືບໍ່, ມັນບໍ່ສາມາດກູ້ຄືນໄດ້</string>
     <string name="cancel">ຍົກເລີກ</string>
     <string name="feedback_to_keypass">ສົ່ງຄຳຄິດເຫັນໃຫ້ Dumplings</string>
-    <string name="share_keypass">ແບ່ງປັນ Dumplings</string>
     <string name="message_no_accounts">ບໍ່ພົບບັນຊີ, ກະລຸນາເພີ່ມຈາກປຸ່ມລຸ່ມນີ້</string>
     <string name="turn_off_backup">ປິດການສຳຮອງຂໍ້ມູນ</string>
     <string name="backup_folder">ໂຟນເດີສຳຮອງຂໍ້ມູນ</string>
     <string name="turn_on_backup">ເປີດການສຳຮອງຂໍ້ມູນ</string>
-    <string name="backup_desc">ການສຳຮອງຂໍ້ມູນຈະຖືກເຂົ້າລະຫັດດ້ວຍວະລີລະຫັດ ແລະ ເກັບໄວ້ໃນອຸປະກອນຂອງທ່ານ</string>
     <string name="yes">ແມ່ນ</string>
     <string name="create_backup">ສ້າງການສຳຮອງຂໍ້ມູນ</string>
     <string name="create_account">ສ້າງບັນຊີ</string>
@@ -51,13 +36,10 @@
     <string name="username_email_phone">ຊື່ຜູ້ໃຊ້/ອີເມລ/ເບີໂທລະສັບ</string>
     <string name="tags_comma_separated_optional">ແທັກ (Tags) ແຍກດ້ວຍຈຸດ (ຖ້າມີ)</string>
     <string name="website_url_optional">url ເວັບໄຊ</string>
-    <string name="notes_optional">ໝາຍເຫດ (ຖ້າມີ)</string>
     <string name="auto_backup">ສຳຮອງຂໍ້ມູນອັດຕະໂນມັດ</string>
     <string name="disabled">ປິດການໃຊ້ງານ</string>
     <string name="enabled">ເປີດການໃຊ້ງານ</string>
     <string name="override_auto_backup_file">ຂຽນທັບໄຟລ໌ສຳຮອງຂໍ້ມູນອັດຕະໂນມັດ</string>
-    <string name="alert_black_secret_key">ກະລຸນາປ້ອນລະຫັດລັບ</string>
-    <string name="alert_black_account_name">ກະລຸນາປ້ອນຊື່ບັນຊີ</string>
     <string name="scan_password">ສະແກນລະຫັດຜ່ານ</string>
     <string name="custom_keyphrase">ກຳນົດວະລີລະຫັດເອງ</string>
     <string name="generate_keyphrase">ສ້າງວະລີລະຫັດ</string>
@@ -74,7 +56,6 @@
     <string name="descending">ຈາກໃຫຍ່ຫານ້ອຍ</string>
     <string name="str_continue">ຕໍ່ໄປ</string>
     <string name="back">ກັບຄືນ</string>
-    <string name="enter_password">ປ້ອນລະຫັດຜ່ານ</string>
     <string name="create_password">ສ້າງລະຫັດຜ່ານ</string>
     <string name="confirm_password">ຢືນຢັນລະຫັດຜ່ານ</string>
     <string name="create_password_description">ເລືອກລະຫັດຜ່ານເພື່ອປ້ອງກັນແອັບຂອງທ່ານ</string>
@@ -91,10 +72,7 @@
     <string name="change_app_password_hint">ປ່ຽນຄຳໃບ້ລະຫັດຜ່ານແອັບ</string>
     <string name="old_password">ລະຫັດຜ່ານເກົ່າ</string>
     <string name="new_password">ລະຫັດຜ່ານໃໝ່</string>
-    <string name="blank_old_password">ກະລຸນາປ້ອນລະຫັດຜ່ານເກົ່າຂອງທ່ານ</string>
     <string name="incorrect_old_password">ກະລຸນາປ້ອນລະຫັດຜ່ານເກົ່າໃຫ້ຖືກຕ້ອງ</string>
-    <string name="blank_new_password">ກະລຸນາປ້ອນລະຫັດຜ່ານໃໝ່ຂອງທ່ານ</string>
-    <string name="blank_confirm_password">ກະລຸນາປ້ອນຢືນຢັນລະຫັດຜ່ານ</string>
     <string name="password_change_success">ປ່ຽນລະຫັດຜ່ານສຳເລັດແລ້ວ</string>
     <string name="hint_change_success">ປ່ຽນຄຳໃບ້ສຳເລັດແລ້ວ</string>
     <string name="hint_removed_success">ລຶບຄຳໃບ້ສຳເລັດແລ້ວ</string>
@@ -104,16 +82,12 @@
     <string name="unlock_with_biometric">ປົດລັອກດ້ວຍໄບໂອເມຕຣິກ</string>
     <string name="biometric_login_timeout">ໝົດເວລາເຂົ້າສູ່ລະບົບດ້ວຍໄບໂອເມຕຣິກ (24 ຊົ່ວໂມງ)</string>
     <string name="password_set_from_settings">ກະລຸນາຕັ້ງລະຫັດຜ່ານສຳລັບອຸປະກອນຂອງທ່ານກ່ອນ ຢູ່ທີ່ການຕັ້ງຄ່າໂທລະສັບ</string>
-    <string name="authentication_failed">ການຢືນຢັນຕົວຕົນຫຼົ້ມເຫຼວ</string>
     <string name="authentication_error">ຂໍ້ຜິດພາດໃນການຢືນຢັນຕົວຕົນ %s</string>
-    <string name="change_password_length">ປ່ຽນຄວາມຍາວຂອງລະຫັດຜ່ານ</string>
-    <string name="default_password_length">ຄວາມຍາວລະຫັດຜ່ານເລີ່ມຕົ້ນ</string>
     <string name="secret_key">ລະຫັດລັບ (Secret Key)</string>
     <string name="keypass_backup">ການສຳຮອງຂໍ້ມູນ Dumplings</string>
     <string name="google_backup">ການສົ່ງອອກລະຫັດຜ່ານ Chrome/Google</string>
     <string name="keepass_backup">ການສົ່ງອອກ KeePass CSV</string>
     <string name="keepass_backup_desc">ນຳເຂົ້າລະຫັດຜ່ານຈາກໄຟລ໌ KeePass CSV</string>
-    <string name="generate_qr_code">ສົ່ງອອກ</string>
     <string name="invalid_secret_key">ຮູບແບບລະຫັດລັບບໍ່ຖືກຕ້ອງ</string>
     <string name="invalid_csv_file">ໄຟລ໌ CSV ບໍ່ຖືກຕ້ອງ</string>
     <string name="file_not_found">ບໍ່ພົບໄຟລ໌ (ກະລຸນາລອງໃໝ່ອີກຄັ້ງ)</string>
@@ -130,11 +104,6 @@
     <string name="mismatch_keyphrase">ວະລີລະຫັດທີ່ປ້ອນບໍ່ກົງກັບວະລີລະຫັດສຳຮອງຂໍ້ມູນ</string>
     <string name="validate">ກວດສອບ</string>
     <string name="got_it">ຕົກລົງ</string>
-    <string name="biometric_disabled_due_to_timeout">ກະລຸນາເຂົ້າສູ່ລະບົບດ້ວຍລະຫັດຜ່ານ ເນື່ອງຈາກທ່ານບໍ່ໄດ້ໃຊ້ລະຫັດຜ່ານໃນຮອບ 24 ຊົ່ວໂມງທີ່ຜ່ານມາ</string>
     <string name="invalid_package_signature">ລາຍເຊັນແພັກເກັດ (Package signature) ບໍ່ຖືກຕ້ອງ</string>
     <string name="auto_lock">ລັອກອັດຕະໂນມັດເມື່ອຢູ່ເບື້ອງຫຼັງ</string>
-    <string name="contact_developer">ຕິດຕໍ່ຜູ້ພັດທະນາ</string>
-    <string name="contact_via_email">ສົ່ງອີເມລເພື່ອຂໍຄວາມຊ່ວຍເຫຼືອ, ສົ່ງຄຳຄິດເຫັນ ຫຼື ຂໍ້ສະເໜີແນະ</string>
-    <string name="choose_default_password_length">ເລືອກຄວາມຍາວລະຫັດຜ່ານເລີ່ມຕົ້ນ</string>
-    <string name="choose_default_password_length_desc">ຄວາມຍາວນີ້ຈະຖືກໃຊ້ເປັນຄ່າເລີ່ມຕົ້ນເມື່ອສ້າງລະຫັດຜ່ານໃໝ່. ລະຫັດຜ່ານທີ່ຍາວກວ່າຈະໃຫ້ຄວາມປອດໄພທີ່ດີກວ່າ.</string>
 </resources>

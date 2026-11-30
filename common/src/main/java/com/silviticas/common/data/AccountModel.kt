@@ -66,7 +66,23 @@ data class AccountModel(
      */
     @ColumnInfo(name = "provider")
     @SerializedName("provider")
-    var provider: String? = null
+    var provider: String? = null,
+
+    /**
+     * 父账号 id：把这个账号挂到另一个账号下面（同一个平台内的小号归到大号下）。
+     * null 表示自己就是父账号。父账号被删除时由 [com.silviticas.common.db.DbDao.clearChildrenOf] 置空。
+     */
+    /**
+     * 隐私账户（银行卡）：标题或备注里出现「储蓄卡 / 信用卡」时自动置位，
+     * 只出现在「隐私」页，不进普通列表。
+     */
+    @ColumnInfo(name = "is_private")
+    @SerializedName("is_private")
+    var isPrivate: Boolean = false,
+
+    @ColumnInfo(name = "parent_id")
+    @SerializedName("parent_id")
+    var parentId: Long? = null
 ) {
 
     fun getInitials() = (

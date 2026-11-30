@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -45,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import com.silviticas.dumplings.ui.style.DumplingsIcons
 import com.silviticas.common.utils.setDumplingsPassword
 import com.silviticas.dumplings.R
 import com.silviticas.dumplings.ui.auth.components.BiometricPrompt
@@ -52,6 +52,7 @@ import com.silviticas.dumplings.ui.nav.LocalUserSettings
 import com.silviticas.dumplings.ui.redux.actions.NavigationAction
 import com.silviticas.dumplings.ui.redux.states.AuthState
 import com.silviticas.dumplings.ui.redux.states.HomeState
+import com.silviticas.dumplings.ui.redux.states.InterconnectState
 import com.silviticas.dumplings.ui.style.GlassBackdrop
 import com.silviticas.dumplings.ui.style.GlassTextField
 import com.silviticas.dumplings.ui.style.PIN_LENGTH
@@ -155,7 +156,7 @@ fun AuthScreen(state: AuthState) {
         when (val current = state) {
             is AuthState.Login -> {
                 if (pin == storedPassword) {
-                    dispatchAction(NavigationAction(HomeState(), true))
+                    dispatchAction(NavigationAction(InterconnectState(), true))
                 } else {
                     errorRes = R.string.incorrect_password
                     shakeTrigger += 1
@@ -171,7 +172,7 @@ fun AuthScreen(state: AuthState) {
             is AuthState.ConfirmPassword -> {
                 if (pin == current.password) {
                     context.setDumplingsPassword(pin)
-                    dispatchAction(NavigationAction(HomeState(), true))
+                    dispatchAction(NavigationAction(InterconnectState(), true))
                 } else {
                     errorRes = R.string.password_no_match
                     shakeTrigger += 1
@@ -327,7 +328,7 @@ fun AuthScreen(state: AuthState) {
                         showBiometric = true
                     }) {
                         Icon(
-                            imageVector = Icons.Rounded.Fingerprint,
+                            imageVector = DumplingsIcons.Fingerprint,
                             contentDescription = null,
                             tint = Palette.TextSecondary,
                             modifier = Modifier.size(20.dp)

@@ -16,10 +16,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DataArray
-import androidx.compose.material.icons.filled.FileUpload
-import androidx.compose.material.icons.filled.Key
-import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -43,11 +39,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.silviticas.dumplings.ui.style.DumplingsIcons
 import com.silviticas.common.data.AccountModel
 import com.silviticas.dumplings.R
 import com.silviticas.dumplings.importer.AccountsImporter
-import com.silviticas.dumplings.importer.ChromeAccountImporter
-import com.silviticas.dumplings.importer.KeePassAccountImporter
+import com.silviticas.dumplings.importer.AutoCsvImporter
 import com.silviticas.dumplings.importer.KeyPassAccountImporter
 import com.silviticas.dumplings.ui.commonComponents.DefaultBottomAppBar
 import com.silviticas.dumplings.ui.commonComponents.DefaultTopAppBar
@@ -71,19 +67,15 @@ private fun getImportOptions(): List<ImportOption> {
     return listOf(
         ImportOption(
             importer = KeyPassAccountImporter(),
-            icon = Icons.Filled.Key,
+            icon = DumplingsIcons.KeyFilled,
             backgroundColor = MaterialTheme.colorScheme.primaryContainer
         ),
         ImportOption(
-            importer = ChromeAccountImporter(),
-            icon = Icons.Filled.Sync,
-            backgroundColor = MaterialTheme.colorScheme.tertiaryContainer
-        ),
-        ImportOption(
-            importer = KeePassAccountImporter(),
-            icon = Icons.Filled.DataArray,
+            importer = AutoCsvImporter(),
+            icon = DumplingsIcons.DataArray,
             backgroundColor = MaterialTheme.colorScheme.secondaryContainer
-        )
+        ),
+
     )
 }
 
@@ -248,7 +240,7 @@ private fun ImportOptionCard(option: ImportOption, onClick: () -> Unit) {
             }
 
             Icon(
-                imageVector = Icons.Filled.FileUpload,
+                imageVector = DumplingsIcons.FileUpload,
                 contentDescription = "导入",
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(24.dp)

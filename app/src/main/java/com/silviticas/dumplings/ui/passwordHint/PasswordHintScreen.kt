@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowBackIosNew
-import androidx.compose.material.icons.rounded.HelpOutline
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -37,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.silviticas.dumplings.ui.style.DumplingsIcons
 import com.silviticas.common.utils.setPasswordHint
 import com.silviticas.dumplings.R
 import com.silviticas.dumplings.ui.commonComponents.DefaultBottomAppBar
@@ -95,7 +94,7 @@ fun PasswordHintScreen() {
                             modifier = Modifier.align(Alignment.End)
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.HelpOutline,
+                                imageVector = DumplingsIcons.HelpOutline,
                                 contentDescription = "帮助",
                                 tint = MaterialTheme.colorScheme.primary
                             )
@@ -250,6 +249,6 @@ fun PasswordHintScreen() {
 
 @Preview
 @Composable
-fun PPasswordHintScreen() {
+fun PasswordHintScreenPreview() {
     PasswordHintScreen()
 }

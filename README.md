@@ -5,7 +5,7 @@
 > 仓库名 `dumplings-volt`，应用显示名「饺子馅儿」，包名 `com.silviticas.dumplings`。
 
 <p align="left">
-  <img alt="version" src="https://img.shields.io/badge/version-3.0.1-blue">
+  <img alt="version" src="https://img.shields.io/badge/version-3.6.4-blue">
   <img alt="minSdk" src="https://img.shields.io/badge/minSdk-23-green">
   <img alt="license" src="https://img.shields.io/badge/license-MIT-black">
 </p>
@@ -31,7 +31,7 @@
 | 防截屏 | 主界面 `FLAG_SECURE` |
 | 自动填充 | 实现 Android `AutofillService`，在系统输入框上方直接填充 |
 | TOTP | 解析 `otpauth://` 二维码，生成动态口令 |
-| 备份恢复 | 导出加密备份、从备份恢复；自动备份在每次增改账户时覆盖写入指定目录 |
+| 备份恢复 | 导出加密备份（文件名 `dumplings.keypass`，重复备份覆盖同一文件）、从备份恢复；自动备份在每次增改账户时写入指定目录 |
 | 导入 | Chrome CSV、KeePass CSV、本应用备份 |
 | 更新检查 | 可选，更新源留空则完全不走网络 |
 
@@ -54,7 +54,7 @@ Kotlin 2.0.21 · Jetpack Compose (Material 3) · AGP 8.10.0 / Gradle 8.14 · JDK
 |---|---|
 | applicationId | `com.silviticas.dumplings` |
 | minSdk / targetSdk | 23 / 35 |
-| versionName / versionCode | 3.0.1 / 3001 |
+| versionName / versionCode | 3.6.4 / 3604 |
 | 变体 | `free`（默认）、`pro`（`.pro` 后缀），debug 带 `.staging` 后缀 |
 
 ## 目录结构

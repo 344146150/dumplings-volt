@@ -16,6 +16,10 @@ import com.silviticas.dumplings.ui.redux.states.RestoreChromeBackupState
 import org.reduxkotlin.compose.rememberTypedDispatcher
 import java.io.FileNotFoundException
 
+private fun canonicalKey(raw: String): String =
+    com.silviticas.dumplings.importer.CsvAutoMapper.canonicalKey(raw).orEmpty()
+
+
 @Composable
 fun RestoreChromeBackupDialog(
     state: RestoreChromeBackupState
@@ -41,14 +45,25 @@ fun RestoreChromeBackupDialog(
                 headers.zip(data).toMap()
             }
             val listOfAccounts = ArrayList<AccountModel>()
-            result.forEach {
+            result.forEach { row ->
+                // 表头可能是 name/name2、Title、账户、用户名……统一归一到 5 个键
+                val normalized = row.entries.associate { (k, v) -> canonicalKey(k) to v }
+                val password = normalized["password"].orEmpty()
+                val username = normalized["username"].orEmpty()
+                // 密码和账号都空的行当作空行/表尾，跳过
+                if (password.isBlank() && username.isBlank()) return@forEach
                 listOfAccounts.add(
                     AccountModel(
-                        title = it["name"],
-                        notes = it["note"],
-                        password = it["password"],
-                        username = it["username"],
-                        site = it["url"]
+                        title = normalized["name"]?.takeIf { it.isNotBlank() }
+                            ?: normalized["url"]?.takeIf { it.isNotBlank() }
+                            ?: "导入账户",
+                        notes = normalized["note"],
+                        password = password.ifBlank { null },
+                        username = username.ifBlank { null },
+                        site = normalized["url"],
+                        // 表里带「平台/类别」列时直接落到对应平台，省得再一个个绑
+                        provider = com.silviticas.dumplings.importer.CsvAutoMapper
+                            .providerKey(normalized["platform"])
                     )
                 )
             }

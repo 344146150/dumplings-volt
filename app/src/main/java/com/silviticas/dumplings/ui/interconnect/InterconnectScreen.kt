@@ -76,6 +76,13 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.toMutableStateList
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -181,8 +188,13 @@ fun InterconnectScreen(
 
     val grouped = remember(accounts) {
         accounts.orEmpty()
-            .filter { !it.provider.isNullOrBlank() }
-            .groupBy { it.provider!! }
+            .mapNotNull { account ->
+                // 手写的 provider 优先（历史数据），没有就按站点域名自动归类
+                val key = account.provider?.takeIf { it.isNotBlank() }
+                    ?: Providers.providerKeyForSite(account.site)
+                key?.let { it to account }
+            }
+            .groupBy({ it.first }, { it.second })
     }
     // 内置平台按 Providers 固定顺序，自建站点按创建时间追加在后面。
     // 自建站点即使一个账号都没绑也留在 rail 里，否则刚建完找不到入口。
@@ -476,7 +488,8 @@ private fun ProviderRail(
             .clip(RailShape)
             .background(Color.White)
             .verticalScroll(rememberScrollState())
-            .padding(vertical = 16.dp),
+            // 底部多留 96dp：Dock 浮在上面，不留就会被压住最后那个「新增站点」
+            .padding(top = 16.dp, bottom = 16.dp + 96.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(11.dp)
     ) {
@@ -530,7 +543,8 @@ private fun ProviderNode(
             .background(Color.White)
             .border(
                 width = if (selected) 1.8.dp else 1.2.dp,
-                color = provider.color.copy(alpha = if (selected) 0.95f else 0.42f),
+                color = (provider.outlineColor ?: provider.color)
+                    .copy(alpha = if (selected) 0.95f else 0.42f),
                 shape = CircleShape
             )
             .hoverable(interaction)
@@ -543,12 +557,20 @@ private fun ProviderNode(
             .testTag("provider_node_${provider.key}"),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = provider.initial,
-            fontSize = 17.sp,
-            fontWeight = FontWeight.Medium,
-            color = provider.color.copy(alpha = if (selected) 1f else 0.80f)
-        )
+        if (provider.iconRes != 0) {
+            Image(
+                painter = painterResource(id = provider.iconRes),
+                contentDescription = provider.label(),
+                modifier = Modifier.size(NodeSize * 0.54f)
+            )
+        } else {
+            Text(
+                text = provider.initial,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Medium,
+                color = provider.color.copy(alpha = if (selected) 1f else 0.80f)
+            )
+        }
     }
 }
 
@@ -614,6 +636,14 @@ private fun ProviderPanel(
     onAccountClick: (AccountModel) -> Unit,
     onAddAccount: (() -> Unit)? = null
 ) {
+    // 展开状态跟着返回一起保留：listSaver 存的是 Long 列表，能进 Bundle
+    val expandedParents = rememberSaveable(
+        saver = listSaver(save = { it.toList() }, restore = { it.toMutableStateList() })
+    ) { mutableStateListOf<Long>() }
+    val fullyShownParents = rememberSaveable(
+        saver = listSaver(save = { it.toList() }, restore = { it.toMutableStateList() })
+    ) { mutableStateListOf<Long>() }
+
     val enter = remember(provider.key) { Animatable(0f) }
     LaunchedEffect(provider.key) {
         enter.animateTo(
@@ -645,6 +675,13 @@ private fun ProviderPanel(
             .background(Color.White)
             .verticalScroll(rememberScrollState())
     ) {
+        // 父子分组先算出来：标题的账号数只统计父账号
+        val knownIds = accounts.mapNotNull { it.id }.toSet()
+        val parents = accounts.filter { it.parentId == null || it.parentId !in knownIds }
+        val childrenByParent = accounts
+            .filter { it.parentId != null && it.parentId in knownIds }
+            .groupBy { it.parentId }
+
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -664,7 +701,7 @@ private fun ProviderPanel(
             )
             Spacer(modifier = Modifier.weight(1f))
             Text(
-                text = stringResource(id = R.string.interconnect_account_count, accounts.size),
+                text = stringResource(id = R.string.interconnect_account_count, parents.size),
                 fontSize = 11.5.sp,
                 fontWeight = FontWeight.Medium,
                 color = Muted
@@ -685,13 +722,47 @@ private fun ProviderPanel(
             }
         }
 
-        accounts.forEachIndexed { index, account ->
-            if (index > 0) Hairline()
+        var rowIndex = -1
+        parents.forEach { parent ->
+            val children = childrenByParent[parent.id].orEmpty()
+            val parentId = parent.id
+            val isExpanded = parentId != null && parentId in expandedParents
+
+            rowIndex++
+            if (rowIndex > 0) Hairline()
             AccountRow(
-                account = account,
-                index = index,
-                onClick = { onAccountClick(account) }
+                account = parent,
+                index = rowIndex,
+                childCount = children.size,
+                expanded = isExpanded,
+                onToggleExpand = if (children.isEmpty() || parentId == null) null else {
+                    { if (isExpanded) expandedParents.remove(parentId) else expandedParents.add(parentId) }
+                },
+                onClick = { onAccountClick(parent) }
             )
+
+            if (isExpanded && children.isNotEmpty()) {
+                val showAll = parentId in fullyShownParents
+                val visible = if (showAll) children else children.take(MAX_CHILDREN_VISIBLE)
+                visible.forEach { child ->
+                    rowIndex++
+                    Hairline()
+                    AccountRow(
+                        account = child,
+                        index = rowIndex,
+                        indent = 26.dp,
+                        compact = true,
+                        onClick = { onAccountClick(child) }
+                    )
+                }
+                if (!showAll && children.size > MAX_CHILDREN_VISIBLE) {
+                    rowIndex++
+                    Hairline()
+                    ShowMoreRow(remaining = children.size - MAX_CHILDREN_VISIBLE) {
+                        if (parentId != null) fullyShownParents.add(parentId)
+                    }
+                }
+            }
         }
 
         Spacer(modifier = Modifier.height(8.dp))
@@ -710,11 +781,71 @@ private fun Hairline() {
     )
 }
 
-/** 账户行：高 62dp，正文 15.5sp；有区别于标题的账号时才加一行小字。 */
+/** 一个父账号展开后最多先显示几条子账号，再多就折成一行提示 */
+private const val MAX_CHILDREN_VISIBLE = 6
+
+/** 展开箭头：半透明圆底 + 向下箭头，展开时转 180° */
+@Composable
+private fun ExpandChevron(expanded: Boolean, onClick: () -> Unit) {
+    val rotation by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
+        label = "chevronRotation"
+    )
+    Box(
+        modifier = Modifier
+            .size(30.dp)
+            .clip(CircleShape)
+            .background(Palette.ChipFill)
+            .clickable(onClick = onClick)
+            .testTag("account_expand"),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.KeyboardArrowDown,
+            contentDescription = null,
+            modifier = Modifier
+                .size(18.dp)
+                .rotate(rotation),
+            tint = Muted
+        )
+    }
+}
+
+/** 「点击显示 N 条」：子账号超过 6 条时的折叠提示行 */
+@Composable
+private fun ShowMoreRow(remaining: Int, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(44.dp)
+            .clickable(onClick = onClick)
+            .padding(start = 18.dp + 26.dp, end = 18.dp)
+            .testTag("account_show_more"),
+        contentAlignment = Alignment.CenterStart
+    ) {
+        Text(
+            text = stringResource(id = R.string.interconnect_show_more, remaining),
+            fontSize = 12.5.sp,
+            fontWeight = FontWeight.Medium,
+            color = Ink
+        )
+    }
+}
+
+/**
+ * 账户行：父账号 66dp / 子账号 56dp 且左侧缩进。
+ * 有子账号时右侧显示展开箭头，箭头是独立点击区，点行本身仍然进详情页。
+ */
 @Composable
 private fun AccountRow(
     account: AccountModel,
     index: Int,
+    indent: Dp = 0.dp,
+    compact: Boolean = false,
+    childCount: Int = 0,
+    expanded: Boolean = false,
+    onToggleExpand: (() -> Unit)? = null,
     onClick: () -> Unit
 ) {
     val appear = rememberRowAppear(
@@ -727,21 +858,21 @@ private fun AccountRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(66.dp)
+            .height(if (compact) 56.dp else 66.dp)
             .graphicsLayer {
                 alpha = appear
                 translationY = (1f - appear) * 9.dp.toPx()
             }
             .clickable(onClick = onClick)
-            .padding(horizontal = 18.dp),
+            .padding(start = 18.dp + indent, end = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                fontSize = 15.5.sp,
+                fontSize = if (compact) 14.sp else 15.5.sp,
                 letterSpacing = 0.2.sp,
-                color = InkBody,
+                color = if (compact) Muted else InkBody,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -749,12 +880,16 @@ private fun AccountRow(
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = secondary,
-                    fontSize = 12.sp,
+                    fontSize = if (compact) 11.5.sp else 12.sp,
                     color = Muted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }
+        }
+
+        if (childCount > 0 && onToggleExpand != null) {
+            ExpandChevron(expanded = expanded, onClick = onToggleExpand)
         }
     }
 }
@@ -767,15 +902,27 @@ private fun ProviderBadge(provider: ProviderDisplay, size: Dp, fontSize: TextUni
             .size(size)
             .clip(CircleShape)
             .background(Color.White)
-            .border(width = 1.2.dp, color = provider.color.copy(alpha = 0.55f), shape = CircleShape),
+            .border(
+                width = 1.2.dp,
+                color = (provider.outlineColor ?: provider.color).copy(alpha = 0.55f),
+                shape = CircleShape
+            ),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = provider.initial,
-            fontSize = fontSize,
-            fontWeight = FontWeight.Medium,
-            color = provider.color.copy(alpha = 0.9f)
-        )
+        if (provider.iconRes != 0) {
+            Image(
+                painter = painterResource(id = provider.iconRes),
+                contentDescription = provider.label(),
+                modifier = Modifier.size(size * 0.62f)
+            )
+        } else {
+            Text(
+                text = provider.initial,
+                fontSize = fontSize,
+                fontWeight = FontWeight.Medium,
+                color = provider.color.copy(alpha = 0.9f)
+            )
+        }
     }
 }
 

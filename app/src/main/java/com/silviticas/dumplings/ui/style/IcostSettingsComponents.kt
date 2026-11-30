@@ -62,15 +62,25 @@ fun IcostSettingsCapsule(
             Box(
                 modifier = Modifier
                     .size(36.dp)
-                    .background(color = iconTint.copy(alpha = 0.15f), shape = RoundedCornerShape(8.dp)),
+                    // 位图式品牌图标自带浅色底，不再叠一层色块，否则会画出双层圆
+                    .then(
+                        if (iconPainter == null) {
+                            Modifier.background(
+                                color = iconTint.copy(alpha = 0.15f),
+                                shape = RoundedCornerShape(8.dp)
+                            )
+                        } else Modifier
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 if (iconPainter != null) {
                     Icon(
                         painter = iconPainter,
                         contentDescription = null,
-                        modifier = Modifier.size(20.dp),
-                        tint = iconTint
+                        // 双色图标铺满 36dp 的图标位（图形本身占画布 87%，实际可见约 31dp）
+                        modifier = Modifier.size(36.dp),
+                        // 新设置图标是双色的，着色会把它压成单色
+                        tint = Color.Unspecified
                     )
                 } else if (icon != null) {
                     Icon(
@@ -123,25 +133,6 @@ fun IcostChevron() {
             color = Palette.TextSecondary
         )
     )
-}
-
-@Composable
-fun IcostProBadge() {
-    Box(
-        modifier = Modifier
-            .background(color = Palette.BadgeOrange, shape = RoundedCornerShape(50))
-            .padding(horizontal = 8.dp, vertical = 2.dp)
-    ) {
-        Text(
-            text = "PRO",
-            style = TextStyle(
-                fontFamily = FontFamily.SansSerif,
-                fontWeight = FontWeight.Bold,
-                fontSize = 10.sp,
-                color = Color.White
-            )
-        )
-    }
 }
 
 @Composable

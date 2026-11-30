@@ -1,13 +1,9 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
 
 
-    <string name="generate_password">Generate Password</string>
-    <string name="app_desc">Open-source &amp; offline password manager. Store, manage, take control securely.</string>
-    <string name="home">Home</string>
     <string name="delete">Delete</string>
 
 
-    <string name="generate_shortcut_short_label">Generate Password</string>
 
     <string name="backup_restored">Backup Restored</string>
     <string name="invalid_csv">Invalid CSV file</string>
@@ -15,39 +11,29 @@
     <string name="invalid_keyphrase">Invalid Keyphrase</string>
 
     <string name="backup_completed">Backup Completed</string>
+    <string name="backup_failed">Backup Failed: could not write to the selected folder</string>
 
     <!-- Sync Preferences -->
     <string name="credentials_backups">Credentials Backups</string>
     <string name="credentials_backups_desc">Backup Credentials to external storage</string>
     <string name="backup_screen_desc">Securely back up your credentials to prevent data loss. Backups are encrypted with a keyphrase.</string>
-    <string name="restore_credentials">Import Credentials</string>
+    <string name="restore_credentials">Import</string>
     <string name="restore_credentials_desc">Restore your passwords from a backup</string>
     <string name="send_feedback">Send feedback</string>
     <string name="send_feedback_desc">Report technical issues or suggest new features</string>
-    <string name="share">Share</string>
-    <string name="about_us">About Us</string>
-    <string name="share_desc">Share app with others</string>
-    <string name="about_us_desc">About us Desc</string>
-    <string name="app_developer">Developer</string>
-    <string name="app_developer_x">X (previously Twitter)</string>
-    <string name="app_developer_linkedin">LinkedIn</string>
-    <string name="source_code">Source Code</string>
-    <string name="app_developer_github">Github</string>
     <string name="password">Password</string>
     <string name="copied_to_clipboard">Copied to clipboard</string>
-    <string name="login_to_enter_keypass">Login to enter Dumplings</string>
+    <string name="login_to_enter_keypass">Welcome back</string>
 
     <string name="last_backup_date">Last backup : %s</string>
     <string name="delete_account_title">Are you sure?</string>
     <string name="delete_account_msg">Do you really want to delete this entry, it can\'t be restored</string>
     <string name="cancel">Cancel</string>
     <string name="feedback_to_keypass">Feedback to Dumplings</string>
-    <string name="share_keypass">Share Dumplings</string>
     <string name="message_no_accounts">No Accounts found, please add from below button</string>
     <string name="turn_off_backup">Turn Off Backups</string>
     <string name="backup_folder">Backup Folder</string>
     <string name="turn_on_backup">Turn On Backups</string>
-    <string name="backup_desc">Backups are encrypted with a passphrase and stored on your device</string>
     <string name="yes">Yes</string>
     <string name="create_backup">Create Backup</string>
     <string name="create_account">Create Account</string>
@@ -60,13 +46,10 @@
     <string name="username_email_phone">Username/Email/Phone</string>
     <string name="tags_comma_separated_optional">Tags comma separated (optional)</string>
     <string name="website_url_optional">Website url (optional)</string>
-    <string name="notes_optional">Notes (optional)</string>
     <string name="auto_backup">Auto Backup</string>
     <string name="disabled">Disabled</string>
     <string name="enabled">Enabled</string>
     <string name="override_auto_backup_file">Override Auto Backup File</string>
-    <string name="alert_black_secret_key">Please enter secret key</string>
-    <string name="alert_black_account_name">Please enter account name</string>
     <string name="scan_password">Scan Password</string>
     <string name="custom_keyphrase">Custom Keyphrase</string>
     <string name="generate_keyphrase">Generate Keyphrase</string>
@@ -84,7 +67,6 @@
     <string name="descending">Descending</string>
     <string name="str_continue">Continue</string>
     <string name="back">Back</string>
-    <string name="enter_password">Enter Password</string>
     <string name="create_password">Create Password</string>
     <string name="confirm_password">Confirm Password</string>
     <string name="create_password_description">Choose a password to secure your app</string>
@@ -101,10 +83,7 @@
     <string name="change_app_password_hint">Change App Password Hint</string>
     <string name="old_password">Old Password</string>
     <string name="new_password">New Password</string>
-    <string name="blank_old_password">Please enter your old password</string>
     <string name="incorrect_old_password">Please enter your correct old password</string>
-    <string name="blank_new_password">Please enter your new password</string>
-    <string name="blank_confirm_password">Please enter confirm password</string>
     <string name="password_change_success">Password changed successfully</string>
     <string name="hint_change_success">Hint changed successfully</string>
     <string name="hint_removed_success">Hint removed successfully</string>
@@ -115,16 +94,12 @@
     <string name="unlock_with_biometric">Unlock with biometric</string>
     <string name="biometric_login_timeout">Biometric Login Timeout (24 hrs)</string>
     <string name="password_set_from_settings">Please set password for your device first from phone settings</string>
-    <string name="authentication_failed">Authentication Failed</string>
     <string name="authentication_error">Authentication Error %s</string>
-    <string name="change_password_length">Change password length</string>
-    <string name="default_password_length">Default password length</string>
     <string name="secret_key">Secret Key</string>
     <string name="keypass_backup">Dumplings Backup</string>
     <string name="google_backup">Chrome/Google Password Export</string>
     <string name="keepass_backup">KeePass CSV Export</string>
     <string name="keepass_backup_desc">Import passwords from a KeePass CSV file</string>
-    <string name="generate_qr_code">Export</string>
     <string name="invalid_secret_key">Invalid secret key format</string>
     <string name="invalid_csv_file">Invalid CSV File</string>
     <string name="file_not_found">File not found (please try again)</string>
@@ -141,17 +116,11 @@
     <string name="mismatch_keyphrase">Entered Keyphrase does not match with backup keyphrase</string>
     <string name="validate">Check</string>
     <string name="got_it">Got it</string>
-    <string name="biometric_disabled_due_to_timeout">Please login via password because you haven\'t used password in last 24 hours</string>
     <string name="invalid_package_signature">Invalid package signature</string>
     <string name="auto_lock">Auto Lock on background</string>
-    <string name="contact_developer">Contact Developer</string>
-    <string name="contact_via_email">Send an email for support, feedback, or suggestions</string>
-    <string name="choose_default_password_length">Choose Default Password Length</string>
-    <string name="choose_default_password_length_desc">This length will be used as default when generating new passwords. Longer passwords provide better security.</string>
     <string name="detail_panel_subtitle">Everything stays on this device</string>
     <string name="detail_section_account">Account</string>
     <string name="detail_section_credentials">Credentials</string>
-    <string name="detail_section_tags">Tags</string>
     <string name="detail_section_more">More</string>
     <string name="detail_generate_password">Generate</string>
     <string name="detail_scan_fill">Scan</string>
@@ -162,21 +131,16 @@
     <string name="detail_link_bound">Linked to %1$s</string>
     <string name="detail_link_unbind">Unlink</string>
     <string name="detail_link_tap_to_bind">Tap one to bind this account to its group</string>
-    <string name="detail_link_hint">Accounts added from Interconnect will appear here.</string>
-    <string name="detail_link_only_self">No other accounts under this platform yet.</string>
     <string name="detail_link_empty_all">No other accounts added in Interconnect yet.</string>
     <string name="detail_compact_title">%1$s account</string>
     <string name="detail_compact_subtitle">Only account and password. Saved under %1$s.</string>
     <string name="detail_compact_account">Account</string>
-    <string name="detail_linked_accounts">Linked accounts</string>
-    <string name="interconnect_title">Interconnect</string>
-    <string name="interconnect_subtitle">Every account of the same platform, in one place</string>
+    <string name="interconnect_title">Platforms</string>
     <string name="interconnect_add_first">Add your first linked account</string>
     <string name="interconnect_picker_title">Add a linked account</string>
     <string name="interconnect_group_domestic">Domestic</string>
     <string name="interconnect_group_overseas">Overseas</string>
     <string name="interconnect_account_count">%1$d accounts</string>
-    <string name="interconnect_tab">Interconnect</string>
     <string name="provider_qq">QQ</string>
     <string name="provider_wechat">WeChat</string>
     <string name="provider_baidu">Baidu</string>
@@ -199,7 +163,6 @@
     <string name="auth_biometric_locked">Too many failed attempts. Use the 6-digit PIN.</string>
     <string name="password_same_as_old">New PIN must differ from the current one</string>
     <string name="auto_update">Auto update</string>
-    <string name="auto_update_desc">Check for a new version when the app starts</string>
     <string name="auto_update_no_source">No update source configured</string>
     <string name="auto_update_checked">Last checked: %1$s</string>
     <string name="auto_update_never">Never checked</string>
@@ -231,4 +194,22 @@
     <string name="site_rebind_item">%1$s (%2$s)</string>
     <string name="site_rebind_unbound">Unassigned</string>
     <string name="site_rebind_confirm">Move</string>
+
+    <!-- 更新提示：搜索框右侧的胶囊 -->
+    <string name="update_capsule_label">Update</string>
+    <string name="update_available_title">New version available</string>
+    <string name="update_download">Download</string>
+    <string name="update_later">Later</string>
+    <string name="update_no_url">No download link configured</string>
+    <string name="interconnect_show_more">Tap to show %1$d more</string>
+    <string name="detail_section_parent">Parent account</string>
+    <string name="detail_parent_unset">No parent account</string>
+    <string name="detail_parent_bound">Under %1$s</string>
+    <string name="detail_parent_tap">Tap an account to nest this one under it</string>
+    <string name="provider_netease">NetEase</string>
+    <string name="detail_notes_hint">Only visible here — notes are never shown in the All list</string>
+    <string name="notes_optional">Notes (optional)</string>
+    <string name="auto_detect_import">Auto-detect CSV</string>
+    <string name="auto_detect_import_desc">Pick any CSV; columns are matched by header name</string>
+    <string name="detail_compact_nickname">Nickname (optional)</string>
 </resources>

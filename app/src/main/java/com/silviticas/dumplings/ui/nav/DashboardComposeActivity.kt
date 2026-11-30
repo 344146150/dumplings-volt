@@ -15,13 +15,8 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.ui.Alignment
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -32,7 +27,6 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.silviticas.common.data.UserSettings
@@ -45,20 +39,19 @@ import com.silviticas.dumplings.MyApplication
 import com.silviticas.dumplings.ui.auth.AuthScreen
 import com.silviticas.dumplings.ui.backup.BackupScreen
 import com.silviticas.dumplings.ui.backupsImport.BackupImporter
-import com.silviticas.dumplings.ui.changeDefaultPasswordLength.ChangeDefaultPasswordLengthScreen
 import com.silviticas.dumplings.ui.changePassword.ChangePassword
 import com.silviticas.dumplings.ui.detail.AccountDetailPage
 import com.silviticas.dumplings.ui.dialogs.RestoreChromeBackupDialog
 import com.silviticas.dumplings.ui.dialogs.RestoreKeePassBackupDialog
 import com.silviticas.dumplings.ui.dialogs.RestoreKeyPassBackupDialog
 import com.silviticas.dumplings.ui.dialogs.ValidateKeyPhraseDialog
-import com.silviticas.dumplings.ui.generate.ui.GeneratePasswordScreen
 import com.silviticas.dumplings.ui.home.Homepage
 import com.silviticas.dumplings.ui.home.components.ForgotKeyPhraseDialog
 import com.silviticas.dumplings.ui.interconnect.InterconnectScreen
 import com.silviticas.dumplings.ui.nav.components.DashboardBottomSheet
 import com.silviticas.dumplings.ui.nav.components.DumplingsBottomBar
 import com.silviticas.dumplings.ui.passwordHint.PasswordHintScreen
+import com.silviticas.dumplings.ui.privacy.PrivacyScreen
 import com.silviticas.dumplings.ui.redux.DumplingsRedux
 import com.silviticas.dumplings.ui.redux.actions.GoBackAction
 import com.silviticas.dumplings.ui.redux.actions.NavigationAction
@@ -69,12 +62,11 @@ import com.silviticas.dumplings.ui.redux.states.BackupImporterState
 import com.silviticas.dumplings.ui.redux.states.BackupScreenState
 import com.silviticas.dumplings.ui.redux.states.ChangeAppHintState
 import com.silviticas.dumplings.ui.redux.states.ChangeAppPasswordState
-import com.silviticas.dumplings.ui.redux.states.ChangeDefaultPasswordLengthState
 import com.silviticas.dumplings.ui.redux.states.ForgotKeyPhraseState
 import com.silviticas.dumplings.ui.redux.states.HomeState
+import com.silviticas.dumplings.ui.redux.states.PrivacyState
 import com.silviticas.dumplings.ui.redux.states.InterconnectState
 import com.silviticas.dumplings.ui.redux.states.DumplingsState
-import com.silviticas.dumplings.ui.redux.states.PasswordGeneratorState
 import com.silviticas.dumplings.ui.redux.states.RestoreChromeBackupState
 import com.silviticas.dumplings.ui.redux.states.RestoreKeePassBackupState
 import com.silviticas.dumplings.ui.redux.states.RestoreKeyPassBackupState
@@ -91,9 +83,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.silviticas.dumplings.ui.redux.actions.ToastActionStr
 import com.silviticas.dumplings.ui.settings.UpdateResult
+import com.silviticas.dumplings.ui.settings.applyUpdateCheckResult
 import com.silviticas.dumplings.ui.settings.checkForUpdate
+import com.silviticas.dumplings.ui.settings.scheduleUpdateCheck
 import androidx.compose.runtime.setValue
-import com.silviticas.dumplings.ui.style.Palette
 
 val LocalUserSettings = compositionLocalOf { UserSettings() }
 
@@ -174,17 +167,16 @@ fun Dashboard(viewModel: BottomNavViewModel = androidx.lifecycle.viewmodel.compo
   LaunchedEffect(Unit) {
     if (updateChecked) return@LaunchedEffect
     updateChecked = true
+    // 周期任务与开关对齐：开着排队、关着撤销
+    context.scheduleUpdateCheck(userSettings.autoUpdateEnabled)
     if (!userSettings.autoUpdateEnabled) return@LaunchedEffect
     val lastCheck = userSettings.lastUpdateCheckTime ?: 0L
     if (System.currentTimeMillis() - lastCheck < 12 * 60 * 60 * 1000L) return@LaunchedEffect
 
     when (val result = checkForUpdate()) {
-      is UpdateResult.NewVersion -> {
-        dispatch(ToastActionStr("发现新版本 ${result.versionName}"))
-        context.setUserSettings(userSettings.copy(lastUpdateCheckTime = System.currentTimeMillis()))
-      }
-      is UpdateResult.UpToDate -> {
-        context.setUserSettings(userSettings.copy(lastUpdateCheckTime = System.currentTimeMillis()))
+      // 不再在这里弹 toast：新版本改由首页搜索框右侧的「更新」胶囊提示
+      is UpdateResult.NewVersion, is UpdateResult.UpToDate -> {
+        context.applyUpdateCheckResult(result)
       }
       // 未配置更新源或网络失败都不提示，也不记录时间
       else -> Unit
@@ -210,6 +202,11 @@ fun CurrentPage() {
 
   AnimatedContent(
       targetState = currentScreen.currentScreen,
+      // 关键：contentKey 只按页面类型区分，不能默认用整个 State 对象。
+      // 默认行为下，页面内的任何一次 state 更新（改对话框、更新时间戳）都会被当成"换页"，
+      // 于是旧页面淡出、新页面重建，页面里的 LaunchedEffect / remember 全部重置。
+      // 备份页正是因此每次导出后又会重新触发一次导出（时间戳变了 -> state 变了 -> 重新进页）。
+      contentKey = { it::class },
       transitionSpec = {
         when {
           // 进入账户编辑页：全屏页面整体上推 + 淡入，读起来是"页面入栈"，不是底部弹窗
@@ -264,23 +261,9 @@ fun CurrentPage() {
         ChangePassword(screen)
       }
 
-      is ChangeDefaultPasswordLengthState -> {
-        ChangeDefaultPasswordLengthScreen()
-      }
-
       is BackupImporterState -> BackupImporter(state = screen)
-      // 「生成密码」Tab 已下线：Dock 不再有入口，代码与页面保留，路由分支仅作兜底
-      is PasswordGeneratorState -> {
-        GeneratePasswordScreen(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Palette.PageBackground)
-                .windowInsetsPadding(WindowInsets.statusBars)
-                // 作为 Tab 打开时给底部 Dock 留出空间；二级页面则不留
-                .padding(bottom = if (screen.showDock) 96.dp else 0.dp)
-        )
-      }
       is ChangeAppHintState -> PasswordHintScreen()
+      is PrivacyState -> PrivacyScreen()
     }
   }
 

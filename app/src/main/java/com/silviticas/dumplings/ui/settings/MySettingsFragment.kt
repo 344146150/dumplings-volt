@@ -21,12 +21,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.rounded.Feedback
-import androidx.compose.material.icons.rounded.Fingerprint
-import androidx.compose.material.icons.rounded.LockReset
-import androidx.compose.material.icons.rounded.Key
-import androidx.compose.material.icons.rounded.Password
-import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.Card
@@ -37,6 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.ui.Modifier
@@ -51,6 +46,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import com.silviticas.dumplings.ui.style.DumplingsIcons
 import com.silviticas.common.data.UserSettings
 import com.silviticas.common.utils.email
 import com.silviticas.common.utils.enableAutoFillService
@@ -61,7 +57,6 @@ import com.silviticas.common.utils.setUserSettings
 import com.silviticas.dumplings.BuildConfig
 import com.silviticas.dumplings.MyApplication
 import com.silviticas.dumplings.R
-import com.silviticas.dumplings.ui.generate.ui.components.DEFAULT_PASSWORD_LENGTH
 import com.silviticas.dumplings.ui.nav.LocalUserSettings
 import com.silviticas.dumplings.ui.style.IcostSearchField
 import com.silviticas.dumplings.ui.style.IcostSettingsCapsule
@@ -76,7 +71,6 @@ import com.silviticas.dumplings.ui.redux.states.BackupImporterState
 import com.silviticas.dumplings.ui.redux.states.BackupScreenState
 import com.silviticas.dumplings.ui.redux.states.ChangeAppHintState
 import com.silviticas.dumplings.ui.redux.states.ChangeAppPasswordState
-import com.silviticas.dumplings.ui.redux.states.ChangeDefaultPasswordLengthState
 import com.silviticas.dumplings.ui.redux.states.ValidateKeyPhrase
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -119,17 +113,11 @@ fun MySettingCompose() {
   val coroutineScope = rememberCoroutineScope()
 
   // Search functionality
-  var searchQuery by remember { mutableStateOf("") }
+  var searchQuery by rememberSaveable { mutableStateOf("") }
 
   // Expandable sections
   var isSecurityExpanded by remember { mutableStateOf(true) }
   var isHelpExpanded by remember { mutableStateOf(true) }
-
-  // Retrieving saved password length
-  var savedPasswordLength by remember { mutableStateOf(DEFAULT_PASSWORD_LENGTH) }
-  LaunchedEffect(key1 = Unit) {
-    userSettings.passwordConfig.length.let { value -> savedPasswordLength = value }
-  }
 
   LaunchedEffect(context) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -172,33 +160,27 @@ fun MySettingCompose() {
         type = PreferenceType.NORMAL,
         titleRes = R.string.credentials_backups,
         summaryRes = R.string.credentials_backups_desc,
-        iconRes = painterResource(id = R.drawable.credentials_backup),
+        iconRes = painterResource(id = R.drawable.ic_setting_backup),
         onClick = { dispatchAction(NavigationAction(BackupScreenState())) }
       ),
       SettingsPreference(
         type = PreferenceType.NORMAL,
         titleRes = R.string.restore_credentials,
         summaryRes = R.string.restore_credentials_desc,
-        iconRes = painterResource(id = R.drawable.import_credentials),
+        iconRes = painterResource(id = R.drawable.ic_setting_import),
         onClick = { dispatchAction(NavigationAction(BackupImporterState())) }
       ),
       SettingsPreference(
         type = PreferenceType.NORMAL,
         titleRes = R.string.change_app_password,
         summaryRes = R.string.change_app_password,
-        iconRes = Icons.Rounded.Password,
+        iconRes = painterResource(id = R.drawable.ic_setting_change_password),
         onClick = { dispatchAction(NavigationAction(ChangeAppPasswordState())) }
-      ),
-      SettingsPreference(
-        type = PreferenceType.NORMAL,
-        titleRes = R.string.app_password_hint,
-        summaryRes = if (userSettings.passwordHint != null) R.string.change_app_password_hint else R.string.set_app_password_hint,
-        iconRes = Icons.Outlined.Info,
-        onClick = { dispatchAction(NavigationAction(ChangeAppHintState)) }
       ),
       // 「更改密码长度」「密钥短语检查」两项已按需求下线（路由与页面保留，设置里不再露出）
       SettingsPreference(
         type = PreferenceType.AUTO_FILL,
+        iconRes = painterResource(id = R.drawable.ic_setting_autofill),
         titleRes = R.string.autofill_service,
         summaryRes = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
           if (isAutoFillServiceEnable) R.string.autofill_service_disable else R.string.autofill_service_enable
@@ -208,20 +190,20 @@ fun MySettingCompose() {
         type = PreferenceType.BIOMETRIC,
         titleRes = R.string.unlock_with_biometric,
         summaryRes = biometricSubtitle,
-        iconRes = Icons.Rounded.Fingerprint
+        iconRes = painterResource(id = R.drawable.ic_setting_biometric_unlock)
       ),
       SettingsPreference(
         type = PreferenceType.AUTO_DISABLE_BIOMETRIC,
         titleRes = R.string.biometric_login_timeout,
         summaryRes = if (userSettings.biometricLoginTimeoutEnable == true) R.string.enabled else R.string.disabled,
-        iconRes = Icons.Rounded.LockReset,
+        iconRes = painterResource(id = R.drawable.ic_setting_background_lock),
         isVisible = userSettings.isBiometricEnable
       ),
       SettingsPreference(
         type = PreferenceType.AUTO_LOCK,
         titleRes = R.string.auto_lock,
         summaryRes = if (userSettings.autoLockEnabled == true) R.string.enabled else R.string.disabled,
-        iconRes = Icons.Rounded.LockReset
+        iconRes = painterResource(id = R.drawable.ic_setting_background_lock)
       )
     )
   )
@@ -233,14 +215,14 @@ fun MySettingCompose() {
         type = PreferenceType.NORMAL,
         titleRes = R.string.send_feedback,
         summaryRes = R.string.send_feedback_desc,
-        iconRes = Icons.Rounded.Feedback,
+        iconRes = painterResource(id = R.drawable.ic_setting_send_feedback),
         onClick = { context.email(context.getString(R.string.feedback_to_keypass), "silvaronsun@gmail.com") }
       ),
       SettingsPreference(
         type = PreferenceType.AUTO_UPDATE,
         titleRes = R.string.auto_update,
         summaryStr = updateSummary(context, userSettings),
-        iconRes = Icons.Rounded.SystemUpdate
+        iconRes = painterResource(id = R.drawable.ic_setting_auto_update)
       )
     )
   )
@@ -303,9 +285,8 @@ fun MySettingCompose() {
     val iconPainter = preference.iconRes as? Painter
     val iconVector = preference.iconRes as? ImageVector
       ?: when {
-        preference.type == PreferenceType.AUTO_FILL -> Icons.Rounded.Key
-        preference.titleRes == R.string.change_password_length -> Icons.Rounded.LockReset
-        preference.titleRes == R.string.validate_keyphrase -> Icons.Rounded.Key
+        preference.type == PreferenceType.AUTO_FILL -> DumplingsIcons.Key
+        preference.titleRes == R.string.validate_keyphrase -> DumplingsIcons.Key
         else -> Icons.Outlined.Info
       }
     val tint = when {
@@ -316,7 +297,6 @@ fun MySettingCompose() {
       preference.type == PreferenceType.AUTO_UPDATE -> Palette.IconGreen
       preference.titleRes == R.string.change_app_password ||
         preference.titleRes == R.string.app_password_hint -> Palette.IconPurple
-      preference.titleRes == R.string.change_password_length -> Palette.IconOrange
       preference.titleRes == R.string.validate_keyphrase -> Palette.IconGreen
       else -> Palette.IconBlue
     }
@@ -445,10 +425,11 @@ fun MySettingCompose() {
             IcostSwitch(
               checked = userSettings.autoUpdateEnabled,
               onCheckedChange = {
+                val next = !userSettings.autoUpdateEnabled
                 coroutineScope.launch {
-                  context.setUserSettings(
-                    userSettings.copy(autoUpdateEnabled = !userSettings.autoUpdateEnabled)
-                  )
+                  context.setUserSettings(userSettings.copy(autoUpdateEnabled = next))
+                  // 开关一拨就生效：开着立刻排队，关着立刻撤销，不必等下次启动
+                  context.scheduleUpdateCheck(next)
                 }
               }
             )
@@ -460,22 +441,20 @@ fun MySettingCompose() {
                 is UpdateResult.NoSource -> dispatchAction(
                   ToastAction(R.string.auto_update_no_source)
                 )
-                is UpdateResult.UpToDate -> dispatchAction(
-                  ToastAction(R.string.auto_update_up_to_date)
-                )
-                is UpdateResult.NewVersion -> dispatchAction(
-                  ToastActionStr("发现新版本 ${result.versionName}")
-                )
+                is UpdateResult.UpToDate -> {
+                  context.applyUpdateCheckResult(result)
+                  dispatchAction(ToastAction(R.string.auto_update_up_to_date))
+                }
+                is UpdateResult.NewVersion -> {
+                  // 手动检查也要写进 pending，这样回首页能直接看到「更新」胶囊
+                  context.applyUpdateCheckResult(result)
+                  dispatchAction(ToastActionStr("发现新版本 ${result.versionName}"))
+                }
                 is UpdateResult.Failed -> dispatchAction(
                   ToastActionStr("检查失败：${result.message}")
                 )
               }
-              // 只有真的问到结果才记时间，失败和未配置都不算"检查过"
-              if (result is UpdateResult.UpToDate || result is UpdateResult.NewVersion) {
-                context.setUserSettings(
-                  userSettings.copy(lastUpdateCheckTime = System.currentTimeMillis())
-                )
-              }
+              // 时间戳与 pending 都交给 applyUpdateCheckResult 统一写，避免两次 copy 互相覆盖
             }
           }
         )

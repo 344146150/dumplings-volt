@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 设置页图标，由 Downloads/svg/svg/auto-update.svg 转换而来 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="64dp"
+    android:height="64dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+    <group
+        android:rotation="-5"
+        android:pivotX="32"
+        android:pivotY="32">
+        <path
+            android:pathData="M4,32 A28,27 0 1 0 60,32 A28,27 0 1 0 4,32 Z"
+            android:fillColor="#FFFCEBEB"
+        />
+    </group>
+    <group
+        android:translateX="9.2"
+        android:translateY="9.2"
+        android:scaleX="1.9"
+        android:scaleY="1.9"
+        android:rotation="-4"
+        >
+        <path
+            android:pathData="M20.2 12a8.2 8.2 0 0 0-8.2-8.2 8.8 8.8 0 0 0-6 2.4L3.4 8.6"
+            android:fillColor="#00000000"
+            android:strokeColor="#FFA32D2D"
+            android:strokeWidth="1.25"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+        />
+        <path
+            android:pathData="M3.4 3.8v4.8h4.8"
+            android:fillColor="#00000000"
+            android:strokeColor="#FFA32D2D"
+            android:strokeWidth="1.25"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+        />
+        <path
+            android:pathData="M3.8 12a8.2 8.2 0 0 0 8.2 8.2 8.8 8.8 0 0 0 6-2.4l2.6-2.4"
+            android:fillColor="#00000000"
+            android:strokeColor="#FFE24B4A"
+            android:strokeWidth="1.25"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+        />
+        <path
+            android:pathData="M20.6 20.2v-4.8h-4.8"
+            android:fillColor="#00000000"
+            android:strokeColor="#FFE24B4A"
+            android:strokeWidth="1.25"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+        />
+    </group>
+</vector>

@@ -1,11 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="generate_password">Générer un mot de passe</string>
-    <string name="home">Accueil</string>
     <string name="website_url_optional">URL du site Web (facultatif)</string>
-    <string name="notes_optional">Notes (facultatif)</string>
     <string name="delete">Supprimer</string>
-    <string name="generate_shortcut_short_label">Générer un mot de passe</string>
     <string name="backup_restored">Sauvegarde restaurée</string>
     <string name="invalid_keyphrase">Phrase-clé non valide</string>
     <string name="backup_completed">Sauvegarde terminée</string>
@@ -15,8 +11,6 @@
     <string name="restore_credentials_desc">Restaurer vos mots de passe depuis une sauvegarde</string>
     <string name="send_feedback">Envoyer des commentaires</string>
     <string name="send_feedback_desc">Signaler des problèmes techniques ou suggérer de nouvelles fonctionnalités</string>
-    <string name="share">Partager</string>
-    <string name="share_desc">Partager l\'application avec d\'autres personnes</string>
     <string name="password">Mot de passe</string>
     <string name="copied_to_clipboard">Copié dans le presse-papier</string>
     <string name="login_to_enter_keypass">Connectez-vous pour entrer sur Dumplings</string>
@@ -24,12 +18,10 @@
     <string name="delete_account_msg">Voulez-vous vraiment supprimer cette entrée ? Elle ne pourra pas être restaurée</string>
     <string name="cancel">Annuler</string>
     <string name="feedback_to_keypass">Commentaires sur Dumplings</string>
-    <string name="share_keypass">Partager Dumplings</string>
     <string name="message_no_accounts">Aucun compte trouvé. Veuillez en ajouter à partir du bouton ci-dessous</string>
     <string name="turn_off_backup">Désactiver les sauvegardes</string>
     <string name="backup_folder">Dossier de sauvegarde</string>
     <string name="turn_on_backup">Activer les sauvegardes</string>
-    <string name="backup_desc">Les sauvegardes sont chiffrées avec une phrase de passe et stockées sur votre appareil</string>
     <string name="yes">Oui</string>
     <string name="create_backup">Créer une sauvegarde</string>
     <string name="alert">Alerte</string>
@@ -43,8 +35,6 @@
     <string name="disabled">Désactivé</string>
     <string name="enabled">Activé</string>
     <string name="override_auto_backup_file">Remplacer le fichier de sauvegarde automatique</string>
-    <string name="alert_black_secret_key">Veuillez entrer la clé secrète</string>
-    <string name="alert_black_account_name">Veuillez entrer le nom du compte</string>
     <string name="scan_password">Scanner le mot de passe</string>
     <string name="custom_keyphrase">Phrase clé personnalisée</string>
     <string name="generate_keyphrase">Générer une phrase-clé</string>
@@ -60,7 +50,6 @@
     <string name="descending">Décroissant</string>
     <string name="str_continue">Continuer</string>
     <string name="back">Arrière</string>
-    <string name="enter_password">Entrer le mot de passe</string>
     <string name="create_password">Créer un mot de passe</string>
     <string name="confirm_password">Confirmer le mot de passe</string>
     <string name="create_password_description">Choisissez un mot de passe pour sécuriser votre application</string>
@@ -71,34 +60,19 @@
     <string name="change_app_password">Modifier le mot de passe de l\'application</string>
     <string name="old_password">Ancien mot de passe</string>
     <string name="new_password">Nouveau mot de passe</string>
-    <string name="blank_old_password">Veuillez entrer votre ancien mot de passe</string>
     <string name="incorrect_old_password">Veuillez entrer votre ancien mot de passe correct</string>
-    <string name="blank_new_password">Veuillez entrer votre nouveau mot de passe</string>
-    <string name="blank_confirm_password">Veuillez saisir le mot de passe de confirmation</string>
     <string name="password_change_success">Le mot de passe a été changé avec succès</string>
     <string name="biometric_error_no_hardware">Aucune fonctionnalité biométrique disponible sur cet appareil.</string>
     <string name="biometric_error_hw_unavailable">Les fonctionnalités biométriques sont actuellement indisponibles.</string>
     <string name="biometric_error_none_enrolled">Configurez la biométrie sur votre appareil.</string>
     <string name="unlock_with_biometric">Déverrouiller avec la biométrie</string>
     <string name="password_set_from_settings">Veuillez d\'abord définir le mot de passe de votre appareil à partir des paramètres du téléphone</string>
-    <string name="authentication_failed">Authentification échouée</string>
     <string name="authentication_error">Erreur d\'authentification %s</string>
     <string name="delete_account_title">Êtes-vous sûr ?</string>
-    <string name="change_password_length">Modifier la longueur du mot de passe</string>
-    <string name="default_password_length">Longueur du mot de passe par défaut</string>
     <string name="secret_key">Clé secrète</string>
     <string name="keypass_backup">Sauvegarde Dumplings</string>
     <string name="google_backup">Sauvegarde Google</string>
-    <string name="generate_qr_code">Export</string>
-    <string name="about_us">À propos de nous</string>
-    <string name="about_us_desc">Description à propos de nous</string>
-    <string name="app_developer_github">GitHub</string>
     <string name="keepass_backup">Sauvegarde de KeePass</string>
-    <string name="app_desc">Gestionnaire de mot de passe Open-source &amp; hors-ligne. Conservez, gérez, prenez le contrôle en toute sécurité.</string>
-    <string name="app_developer">Développeur</string>
-    <string name="app_developer_x">X (anciennement Twitter)</string>
-    <string name="app_developer_linkedin">LinkedIn</string>
-    <string name="source_code">Code source</string>
     <string name="keepass_backup_desc">Choisissez le fichier CSV KeePass à importer</string>
     <string name="invalid_secret_key">Format de clé secrète invalide</string>
     <string name="invalid_csv_file">Fichier CSV non valide</string>
@@ -111,7 +85,6 @@
     <string name="enter_password_hint">Entrez l\'indice de mot de passe</string>
     <string name="hint_change_success">L\'indice a été modifié avec succès</string>
     <string name="hint_removed_success">L\'indice a été supprimé avec succès</string>
-    <string name="biometric_disabled_due_to_timeout">Veuillez vous connecter avec votre mot de passe, car vous ne l\'avez pas utilisé dans les dernières 24 heures</string>
     <string name="invalid_csv">Fichier CSV non valide</string>
     <string name="keyphrase_validate_info">Veuillez entrer le keyphrase que vous avez utilisé pour créer votre sauvegarde. Nous montrerons occasionnellement cet écran pour vous aider à vous en souvenir.</string>
     <string name="validate_keyphrase">Keyphrase Check</string>
@@ -133,8 +106,4 @@
     <string name="edit_account">Modifier le compte</string>
     <string name="app_password_hint_desc">Un indice de mot de passe vous aide à vous souvenir de votre mot de passe si vous l\'oubliez. Assurez-vous que c\'est un indice que vous comprendrez.</string>
     <string name="auto_lock">Auto Lock sur fond</string>
-    <string name="contact_developer">Contact Developer</string>
-    <string name="contact_via_email">Envoyez un courriel pour le soutien, la rétroaction ou les suggestions</string>
-    <string name="choose_default_password_length">Choisir une longueur de mot de passe par défaut</string>
-    <string name="choose_default_password_length_desc">Cette longueur sera utilisée par défaut pour générer de nouveaux mots de passe. Des mots de passe plus longs assurent une meilleure sécurité.</string>
 </resources>

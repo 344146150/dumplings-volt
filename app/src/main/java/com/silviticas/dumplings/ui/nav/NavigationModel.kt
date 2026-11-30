@@ -1,31 +1,15 @@
 package com.silviticas.dumplings.ui.nav
 
-import com.silviticas.dumplings.R
 import com.silviticas.dumplings.ui.nav.NavigationModelItem.NavMenuItem
-import com.silviticas.dumplings.ui.redux.actions.IntentNavigation
-import com.silviticas.dumplings.ui.redux.actions.NavigationAction
-import com.silviticas.dumplings.ui.redux.states.HomeState
 
 object NavigationModel {
 
-    const val HOME = 0
-    const val GENERATE_PASSWORD = 1
-    const val ADD_TOPT = 2
-
-    var navigationMenuItems = mutableListOf<NavMenuItem>(
-//        NavigationModelItem.NavMenuItem(
-//            id = HOME,
-//            icon = R.drawable.ic_twotone_home_24,
-//            titleRes = R.string.home,
-//            checked = false,
-//            action = NavigationAction(HomeState(), true)
-//        ),
-//        NavigationModelItem.NavMenuItem(
-//            id = GENERATE_PASSWORD,
-//            icon = R.drawable.ic_twotone_vpn_key_24,
-//            titleRes = R.string.generate_password,
-//            checked = false,
-//            action = IntentNavigation.GeneratePassword
-//        )
-    )
+    /**
+     * 底部导航菜单项。
+     *
+     * 历史上这里挂过「主页」「生成密码」两个入口：主页与设置已经改走 Dock，
+     * 「生成密码」独立页整体下线（连同 Activity、快捷方式、Intent 中间件）。
+     * 现在列表保持为空，Dock 的内容由 BottomNavViewModel 用标签项拼出来。
+     */
+    var navigationMenuItems = mutableListOf<NavMenuItem>()
 }

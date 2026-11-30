@@ -2,7 +2,6 @@ package com.silviticas.dumplings.ui.commonComponents
 
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowBackIosNew
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -16,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.res.stringResource
+import com.silviticas.dumplings.ui.style.DumplingsIcons
 import com.silviticas.dumplings.ui.redux.actions.Action
 import com.silviticas.dumplings.ui.redux.actions.GoBackAction
 import org.reduxkotlin.compose.rememberTypedDispatcher
@@ -51,7 +51,7 @@ fun DefaultTopAppBar(
                 dispatchAction(GoBackAction)
             }) {
                 Icon(
-                    painter = rememberVectorPainter(image = Icons.Rounded.ArrowBackIosNew),
+                    painter = rememberVectorPainter(image = DumplingsIcons.ArrowBackIosNew),
                     contentDescription = "返回",
                     tint = MaterialTheme.colorScheme.onSurface
                 )

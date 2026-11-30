@@ -1,24 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="share">பகிர்</string>
     <string name="set_keyphrase">கீஃப்ரேஸை அமைக்கவும்</string>
     <string name="set_keyphrase_info">உங்களுக்கான காப்புப்பிரதிக் கோப்பை உருவாக்கவும், காப்புப்பிரதி கோப்பை மீட்டமைக்க இது பயன்படுத்தப்படும். முக்கிய சொற்றொடரில் 16 எழுத்துகள் இருக்க வேண்டும்</string>
     <string name="ascending">ஏறுமுகம்</string>
     <string name="descending">இறங்குதல்</string>
     <string name="str_continue">தொடரவும்</string>
     <string name="back">மீண்டும்</string>
-    <string name="enter_password">கடவுச்சொல்லை உள்ளிடவும்</string>
     <string name="old_password">பழைய கடவுச்சொல்</string>
     <string name="new_password">புதிய கடவுச்சொல்</string>
-    <string name="blank_old_password">உங்கள் பழைய கடவுச்சொல்லை உள்ளிடவும்</string>
     <string name="incorrect_old_password">உங்கள் சரியான பழைய கடவுச்சொல்லை உள்ளிடவும்</string>
-    <string name="blank_new_password">உங்கள் புதிய கடவுச்சொல்லை உள்ளிடவும்</string>
-    <string name="blank_confirm_password">உறுதிப்படுத்தல் கடவுச்சொல்லை உள்ளிடவும்</string>
-    <string name="generate_password">கடவுச்சொல்லை உருவாக்கவும்</string>
-    <string name="home">வீடு</string>
     <string name="delete">அழி</string>
     <string name="credentials_backups">நற்சான்றிதழ்கள் காப்புப்பிரதிகள்</string>
-    <string name="generate_shortcut_short_label">கடவுச்சொல்லை உருவாக்கவும்</string>
     <string name="backup_restored">காப்புப்பிரதி மீட்டெடுக்கப்பட்டது</string>
     <string name="invalid_keyphrase">தவறான கீஃப்ரேஸ்</string>
     <string name="backup_completed">காப்புப்பிரதி முடிந்தது</string>
@@ -27,7 +19,6 @@
     <string name="restore_credentials_desc">உங்கள் காப்புப்பிரதிகளை மீட்டெடுக்கவும்</string>
     <string name="send_feedback">கருத்தினை அனுப்பவும்</string>
     <string name="send_feedback_desc">தொழில்நுட்பச் சிக்கல்களைப் புகாரளிக்கவும் அல்லது புதிய அம்சங்களைப் பரிந்துரைக்கவும்</string>
-    <string name="share_desc">மற்றவர்களுடன் பயன்பாட்டைப் பகிரவும்</string>
     <string name="password">கடவுச்சொல்</string>
     <string name="copied_to_clipboard">கிளிப்போர்டுக்கு நகலெடுக்கப்பட்டது</string>
     <string name="login_to_enter_keypass">கீபாஸில் நுழைய உள்நுழைக</string>
@@ -36,12 +27,10 @@
     <string name="delete_account_msg">இந்த பதிவை நீக்க விரும்புகிறீர்களா, அதை மீட்டெடுக்க முடியாது</string>
     <string name="cancel">ரத்து செய்</string>
     <string name="feedback_to_keypass">Dumplings க்கான கருத்து</string>
-    <string name="share_keypass">கீபாஸைப் பகிரவும்</string>
     <string name="message_no_accounts">கணக்குகள் எதுவும் இல்லை, கீழே உள்ள பொத்தானில் இருந்து சேர்க்கவும்</string>
     <string name="turn_off_backup">காப்புப்பிரதிகளை முடக்கு</string>
     <string name="backup_folder">காப்பு கோப்புறை</string>
     <string name="turn_on_backup">காப்புப்பிரதிகளை இயக்கவும்</string>
-    <string name="backup_desc">காப்புப்பிரதிகள் கடவுச்சொற்றொடருடன் குறியாக்கம் செய்யப்பட்டு உங்கள் சாதனத்தில் சேமிக்கப்படும்</string>
     <string name="yes">ஆம்</string>
     <string name="create_backup">காப்புப்பிரதியை உருவாக்கவும்</string>
     <string name="alert">எச்சரிக்கை</string>
@@ -52,13 +41,10 @@
     <string name="username_email_phone">பயனர்பெயர்/மின்னஞ்சல்/தொலைபேசி</string>
     <string name="tags_comma_separated_optional">குறிச்சொற்கள் கமா பிரிக்கப்பட்டது (விரும்பினால்)</string>
     <string name="website_url_optional">இணையதள url (விரும்பினால்)</string>
-    <string name="notes_optional">குறிப்புகள் (விரும்பினால்)</string>
     <string name="auto_backup">தானியங்கு காப்புப்பிரதி</string>
     <string name="disabled">முடக்கப்பட்டது</string>
     <string name="enabled">இயக்கப்பட்டது</string>
     <string name="override_auto_backup_file">தானியங்கு காப்புப் பிரதி கோப்பை மேலெழுதவும்</string>
-    <string name="alert_black_secret_key">ரகசிய விசையை உள்ளிடவும்</string>
-    <string name="alert_black_account_name">கணக்கு பெயரை உள்ளிடவும்</string>
     <string name="scan_password">கடவுச்சொல்லை ஸ்கேன் செய்யவும்</string>
     <string name="custom_keyphrase">தனிப்பயன் கீஃப்ரேஸ்</string>
     <string name="generate_keyphrase">முக்கிய சொற்றொடரை உருவாக்கவும்</string>
@@ -79,13 +65,10 @@
     <string name="biometric_error_none_enrolled">உங்கள் சாதனத்தில் பயோமெட்ரிக்கை அமைக்கவும்.</string>
     <string name="unlock_with_biometric">பயோமெட்ரிக் மூலம் திறக்கவும்</string>
     <string name="password_set_from_settings">ஃபோன் அமைப்புகளில் முதலில் உங்கள் சாதனத்திற்கான கடவுச்சொல்லை அமைக்கவும்</string>
-    <string name="authentication_failed">அங்கீகரிப்பு தோல்வியுற்றது</string>
     <string name="authentication_error">அங்கீகாரப் பிழை %s</string>
     <string name="password_change_success">கடவுச்சொல் வெற்றிகரமாக மாற்றப்பட்டது</string>
     <string name="biometric_error_no_hardware">இந்தச் சாதனத்தில் பயோமெட்ரிக் அம்சங்கள் எதுவும் இல்லை.</string>
     <string name="biometric_error_hw_unavailable">பயோமெட்ரிக் அம்சங்கள் தற்போது கிடைக்கவில்லை.</string>
-    <string name="change_password_length">கடவுச்சொல் நீளத்தை மாற்றவும்</string>
-    <string name="default_password_length">இயல்புநிலை கடவுச்சொல் நீளம்</string>
     <string name="secret_key">இரகசிய விசை</string>
     <string name="keypass_backup">Dumplings காப்புப்பிரதி</string>
     <string name="google_backup">Google காப்புப்பிரதி</string>
@@ -96,22 +79,12 @@
     <string name="invalid_csv_file">தவறான காபிம கோப்பு</string>
     <string name="file_not_found">கோப்பு கிடைக்கவில்லை (தயவுசெய்து மீண்டும் முயற்சிக்கவும்)</string>
     <string name="enter_password_hint">கடவுச்சொல் குறிப்பை உள்ளிடவும்</string>
-    <string name="app_desc">திறந்த-மூல மற்றும் இணைப்பில்லாத கடவுச்சொல் நிர்வாகி. சேமிக்கவும், நிர்வகிக்கவும், கட்டுப்பாட்டை பாதுகாப்பாக எடுத்துக் கொள்ளுங்கள்.</string>
-    <string name="about_us_desc">எங்களைப் பற்றி டெச்க்</string>
-    <string name="app_developer">உருவாக்குநர்</string>
-    <string name="app_developer_x">ஃச் (முன்பு ட்விட்டர்)</string>
-    <string name="source_code">மூலக் குறியீடு</string>
-    <string name="app_developer_github">கிரப்</string>
     <string name="set_app_password_hint">பயன்பாட்டு கடவுச்சொல் குறிப்பை அமைக்கவும்</string>
-    <string name="biometric_disabled_due_to_timeout">கடந்த 24 மணி நேரத்தில் நீங்கள் கடவுச்சொல்லைப் பயன்படுத்தாததால் கடவுச்சொல் வழியாக உள்நுழைக</string>
-    <string name="generate_qr_code">ஏற்றுமதி</string>
     <string name="change_app_hint">குறிப்பை மாற்றவும்</string>
     <string name="app_password_hint">பயன்பாட்டு கடவுச்சொல் குறிப்பு</string>
     <string name="remove_app_hint">குறிப்பை அகற்று</string>
     <string name="hint_change_success">குறிப்பு வெற்றிகரமாக மாறியது</string>
     <string name="hint_removed_success">குறிப்பு வெற்றிகரமாக நீக்கப்பட்டது</string>
     <string name="invalid_csv">தவறான காபிம கோப்பு</string>
-    <string name="about_us">எங்களைப் பற்றி</string>
-    <string name="app_developer_linkedin">சென்டர்</string>
     <string name="valid_keyphrase">தவறான கீஃப்ரேஸ்</string>
 </resources>

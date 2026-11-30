@@ -29,7 +29,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.Icon
@@ -52,6 +51,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.silviticas.dumplings.ui.style.DumplingsIcons
 import com.silviticas.dumplings.ui.nav.BottomNavViewModel
 import com.silviticas.dumplings.ui.redux.actions.NavigationAction
 import com.silviticas.dumplings.ui.redux.selectState
@@ -91,8 +91,9 @@ fun DumplingsBottomBar(
 
     var lastDockIndex by remember { mutableIntStateOf(0) }
     val selectedIndex = when (currentScreen) {
-        is HomeState -> 0
-        is InterconnectState -> 1
+        // 互换之后：0 号位是「平台」（原互联的内容），1 号位是「全部」（原主页的内容）
+        is InterconnectState -> 0
+        is HomeState -> 1
         is SettingsState -> 2
         // 详情等二级页面沿用进入前的 Tab 高亮
         else -> lastDockIndex
@@ -188,24 +189,24 @@ fun DumplingsBottomBar(
                         DockAction(
                             modifier = Modifier.width(itemWidth),
                             selected = selectedIndex == 0,
-                            icon = Icons.Outlined.Home,
-                            label = "主页",
+                            icon = DumplingsIcons.LinkOutlined,
+                            label = "平台",
                             onClick = {
                                 breathe()
                                 dispatchAction(
-                                    NavigationAction(HomeState(), clearBackStack = true)
+                                    NavigationAction(InterconnectState(), clearBackStack = true)
                                 )
                             }
                         )
                         DockAction(
                             modifier = Modifier.width(itemWidth),
                             selected = selectedIndex == 1,
-                            icon = Icons.Outlined.Link,
-                            label = "互联",
+                            icon = Icons.Outlined.Home,
+                            label = "全部",
                             onClick = {
                                 breathe()
                                 dispatchAction(
-                                    NavigationAction(InterconnectState(), clearBackStack = true)
+                                    NavigationAction(HomeState(), clearBackStack = true)
                                 )
                             }
                         )

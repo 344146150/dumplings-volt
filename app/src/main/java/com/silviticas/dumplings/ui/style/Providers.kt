@@ -22,36 +22,104 @@ data class Provider(
     @StringRes val labelRes: Int,
     val initial: String,
     val group: ProviderGroup,
-    val color: Color
+    val color: Color,
+    /** 品牌彩色图标；自建站点没有，退回 [initial] 首字 */
+    val iconRes: Int,
+    /** 描边色，null 表示跟 [color] 走。抖音这种黑底图标要用纯黑描边才立得住 */
+    val outlineColor: Color? = null
 )
 
 object Providers {
 
     val domestic = listOf(
-        Provider("qq", R.string.provider_qq, "Q", ProviderGroup.DOMESTIC, Color(0xFF12B7F5)),
-        Provider("wechat", R.string.provider_wechat, "微", ProviderGroup.DOMESTIC, Color(0xFF07C160)),
-        Provider("baidu", R.string.provider_baidu, "百", ProviderGroup.DOMESTIC, Color(0xFF2932E1)),
-        Provider("douyin", R.string.provider_douyin, "抖", ProviderGroup.DOMESTIC, Color(0xFFFE2C55)),
-        Provider("xiaomi", R.string.provider_xiaomi, "米", ProviderGroup.DOMESTIC, Color(0xFFFF6900)),
-        Provider("huawei", R.string.provider_huawei, "华", ProviderGroup.DOMESTIC, Color(0xFFE60012)),
-        Provider("dingtalk", R.string.provider_dingtalk, "钉", ProviderGroup.DOMESTIC, Color(0xFF0089FF)),
-        Provider("feishu", R.string.provider_feishu, "飞", ProviderGroup.DOMESTIC, Color(0xFF3370FF)),
-        Provider("jd", R.string.provider_jd, "京", ProviderGroup.DOMESTIC, Color(0xFFE1251B)),
-        Provider("weibo", R.string.provider_weibo, "博", ProviderGroup.DOMESTIC, Color(0xFFE6162D))
+        Provider("qq", R.string.provider_qq, "Q", ProviderGroup.DOMESTIC, Color(0xFF12B7F5), R.drawable.ic_provider_qq),
+        Provider("wechat", R.string.provider_wechat, "微", ProviderGroup.DOMESTIC, Color(0xFF07C160), R.drawable.ic_provider_wechat),
+        Provider("baidu", R.string.provider_baidu, "百", ProviderGroup.DOMESTIC, Color(0xFF2932E1), R.drawable.ic_provider_baidu),
+        Provider("douyin", R.string.provider_douyin, "抖", ProviderGroup.DOMESTIC, Color(0xFFFE2C55), R.drawable.ic_provider_douyin, outlineColor = Color(0xFF000000)),
+        Provider("xiaomi", R.string.provider_xiaomi, "米", ProviderGroup.DOMESTIC, Color(0xFFFF6900), R.drawable.ic_provider_xiaomi),
+        Provider("huawei", R.string.provider_huawei, "华", ProviderGroup.DOMESTIC, Color(0xFFE60012), R.drawable.ic_provider_huawei),
+        Provider("dingtalk", R.string.provider_dingtalk, "钉", ProviderGroup.DOMESTIC, Color(0xFF0089FF), R.drawable.ic_provider_dingtalk),
+        Provider("feishu", R.string.provider_feishu, "飞", ProviderGroup.DOMESTIC, Color(0xFF3370FF), R.drawable.ic_provider_feishu),
+        Provider("netease", R.string.provider_netease, "网", ProviderGroup.DOMESTIC, Color(0xFFD43C33), R.drawable.ic_provider_netease),
+        Provider("jd", R.string.provider_jd, "京", ProviderGroup.DOMESTIC, Color(0xFFE1251B), R.drawable.ic_provider_jd),
+        Provider("weibo", R.string.provider_weibo, "博", ProviderGroup.DOMESTIC, Color(0xFFE6162D), R.drawable.ic_provider_weibo)
     )
 
     val overseas = listOf(
-        Provider("google", R.string.provider_google, "谷", ProviderGroup.OVERSEAS, Color(0xFF4285F4)),
-        Provider("apple", R.string.provider_apple, "苹", ProviderGroup.OVERSEAS, Color(0xFF1C1C1E)),
-        Provider("microsoft", R.string.provider_microsoft, "软", ProviderGroup.OVERSEAS, Color(0xFF0078D4)),
-        Provider("meta", R.string.provider_meta, "M", ProviderGroup.OVERSEAS, Color(0xFF0866FF)),
-        Provider("x", R.string.provider_x, "X", ProviderGroup.OVERSEAS, Color(0xFF14161A)),
-        Provider("github", R.string.provider_github, "G", ProviderGroup.OVERSEAS, Color(0xFF24292F))
+        Provider("google", R.string.provider_google, "谷", ProviderGroup.OVERSEAS, Color(0xFF4285F4), R.drawable.ic_provider_google),
+        Provider("apple", R.string.provider_apple, "苹", ProviderGroup.OVERSEAS, Color(0xFF1C1C1E), R.drawable.ic_provider_apple),
+        Provider("microsoft", R.string.provider_microsoft, "软", ProviderGroup.OVERSEAS, Color(0xFF0078D4), R.drawable.ic_provider_microsoft),
+        Provider("meta", R.string.provider_meta, "M", ProviderGroup.OVERSEAS, Color(0xFF0866FF), R.drawable.ic_provider_meta),
+        Provider("x", R.string.provider_x, "X", ProviderGroup.OVERSEAS, Color(0xFF14161A), R.drawable.ic_provider_x),
+        Provider("github", R.string.provider_github, "G", ProviderGroup.OVERSEAS, Color(0xFF24292F), R.drawable.ic_provider_github)
     )
 
     val all = domestic + overseas
 
     fun byKey(key: String?): Provider? = all.firstOrNull { it.key == key }
+
+    /**
+     * 站点域名 → 平台 key。
+     *
+     * 删掉手写「链接」之后，平台归属全靠这张表从 `site` 推出来：
+     * 用户填 qq.com 就进 QQ，填 163.com 就进网易，匹配不上就留在「全部」里不当平台。
+     *
+     * 按域名长度倒序匹配，否则 `weixin.qq.com` 会先命中 `qq.com` 被错分到 QQ。
+     */
+    private val siteDomains: List<Pair<String, String>> = listOf(
+        "qq" to "qq.com",
+        "wechat" to "weixin.qq.com",
+        "wechat" to "weixin.com",
+        "wechat" to "wechat.com",
+        "baidu" to "baidu.com",
+        "douyin" to "douyin.com",
+        "douyin" to "iesdouyin.com",
+        "xiaomi" to "xiaomi.com",
+        "xiaomi" to "mi.com",
+        "huawei" to "huawei.com",
+        "huawei" to "hicloud.com",
+        "dingtalk" to "dingtalk.com",
+        "feishu" to "feishu.cn",
+        "feishu" to "feishu.net",
+        "feishu" to "larksuite.com",
+        "netease" to "163.com",
+        "netease" to "126.com",
+        "netease" to "yeah.net",
+        "netease" to "netease.com",
+        "jd" to "jd.com",
+        "jd" to "360buy.com",
+        "weibo" to "weibo.com",
+        "weibo" to "weibo.cn",
+        "google" to "google.com",
+        "google" to "gmail.com",
+        "google" to "youtube.com",
+        "apple" to "apple.com",
+        "apple" to "icloud.com",
+        "microsoft" to "microsoft.com",
+        "microsoft" to "live.com",
+        "microsoft" to "outlook.com",
+        "microsoft" to "office.com",
+        "meta" to "facebook.com",
+        "meta" to "instagram.com",
+        "meta" to "meta.com",
+        "meta" to "fb.com",
+        "x" to "x.com",
+        "x" to "twitter.com",
+        "github" to "github.com"
+    ).sortedByDescending { it.second.length }
+
+    /** 站点字段既可能是完整 URL，也可能只写了域名，这里统一取出 host 再比对 */
+    fun providerKeyForSite(site: String?): String? {
+        val host = hostOf(site) ?: return null
+        return siteDomains.firstOrNull { host == it.second || host.endsWith("." + it.second) }?.first
+    }
+
+    private fun hostOf(site: String?): String? {
+        if (site.isNullOrBlank()) return null
+        val raw = site.trim()
+        val withScheme = if (raw.contains("://")) raw else "https://$raw"
+        return runCatching { android.net.Uri.parse(withScheme).host?.lowercase() }.getOrNull()
+    }
 }
 
 /**
@@ -67,7 +135,10 @@ data class ProviderDisplay(
     val initial: String,
     val color: Color,
     val domain: String? = null,
-    val isCustom: Boolean = false
+    val isCustom: Boolean = false,
+    val outlineColor: Color? = null,
+    /** 品牌彩色图标；0 表示没有（自建站点），渲染时退回首字 */
+    val iconRes: Int = 0
 )
 
 @Composable
@@ -89,7 +160,9 @@ fun Provider.toDisplay(): ProviderDisplay = ProviderDisplay(
     key = key,
     labelRes = labelRes,
     initial = initial,
-    color = color
+    color = color,
+    iconRes = iconRes,
+    outlineColor = outlineColor
 )
 
 fun CustomSite.toDisplay(): ProviderDisplay {

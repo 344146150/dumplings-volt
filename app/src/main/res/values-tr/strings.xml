@@ -1,9 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="generate_password">Şifre Üret</string>
-    <string name="home">Ev</string>
     <string name="delete">Sil</string>
-    <string name="generate_shortcut_short_label">Şifre Üret</string>
     <string name="backup_restored">Yedek Geri Yüklendi</string>
     <string name="invalid_keyphrase">Geçersiz Anahtar Kelime</string>
     <string name="backup_completed">Yedekleme Tamamlandı</string>
@@ -14,8 +11,6 @@
     <string name="restore_credentials_desc">Yedeği geri yükle</string>
     <string name="send_feedback">Geribildirim yolla</string>
     <string name="send_feedback_desc">Sorunları bildirin veya yeni özellikler önerin</string>
-    <string name="share">Paylaş</string>
-    <string name="share_desc">Uygulamayı diğerleriyle paylaş</string>
     <string name="password">Şifre</string>
     <string name="copied_to_clipboard">Panoya kopyalandı</string>
     <string name="login_to_enter_keypass">Dumplings\'e girmek için oturum açın</string>
@@ -24,12 +19,10 @@
     <string name="delete_account_msg">Bu girişi gerçekten silmek istiyor musunuz, geri yüklenemez</string>
     <string name="cancel">İptal et</string>
     <string name="feedback_to_keypass">Dumplings\'a geri bildirim</string>
-    <string name="share_keypass">Dumplings\'ı paylaş</string>
     <string name="message_no_accounts">Hesap bulunamadı, lütfen aşağıdaki butondan ekleyin</string>
     <string name="turn_off_backup">Yedekleri kapat</string>
     <string name="backup_folder">Yedekleme klasörü</string>
     <string name="turn_on_backup">Yedekleri aç</string>
-    <string name="backup_desc">Yedeklemeler bir parola ile şifrelenir ve cihazınızda depolanır</string>
     <string name="yes">Evet</string>
     <string name="create_backup">Yedek Oluştur</string>
     <string name="alert">Uyarı</string>
@@ -40,13 +33,10 @@
     <string name="username_email_phone">Kullanıcı adı/Email/Telefon</string>
     <string name="tags_comma_separated_optional">Etiketleri virgülle ayır (isteğe bağlı)</string>
     <string name="website_url_optional">Website urlsi (isteğe bağlı)</string>
-    <string name="notes_optional">Notlar (isteğe bağlı)</string>
     <string name="auto_backup">Oto Yedekleme</string>
     <string name="disabled">Devre dışı bırakıldı</string>
     <string name="enabled">Etkinleştirildi</string>
     <string name="override_auto_backup_file">Otomatik Yedekleme Dosyasını Geçersiz Kıl</string>
-    <string name="alert_black_secret_key">Lütfen secret key\'i girin</string>
-    <string name="alert_black_account_name">Lütfen hesap adı girin</string>
     <string name="scan_password">Şifre Tara</string>
     <string name="custom_keyphrase">Özel Anahtar Kelime</string>
     <string name="generate_keyphrase">Anahtar Kelime Üret</string>
@@ -62,7 +52,6 @@
     <string name="descending">Azalan</string>
     <string name="str_continue">Devam et</string>
     <string name="back">Geri</string>
-    <string name="enter_password">Şifreyi Gir</string>
     <string name="create_password">Şifre Oluştur</string>
     <string name="confirm_password">Şifreyi Onayla</string>
     <string name="create_password_description">Uygulamanızı güvenceye almak için bir şifre seçin</string>
@@ -73,34 +62,19 @@
     <string name="change_app_password">Uygulama Şifresini Değiştir</string>
     <string name="old_password">Eski Şifre</string>
     <string name="new_password">Yeni Şifre</string>
-    <string name="blank_old_password">Lütfen eski şifrenizi girin</string>
     <string name="incorrect_old_password">Lütfen doğru eski şifrenizi girin</string>
-    <string name="blank_new_password">Lütfen yeni şifrenizi girin</string>
-    <string name="blank_confirm_password">Lütfen şifreyi onaylayın</string>
     <string name="password_change_success">Şifre değiştirme başarılı</string>
     <string name="biometric_error_no_hardware">Bu cihazda biyometrik özellikleri bulunamadı.</string>
     <string name="biometric_error_hw_unavailable">Biyometrik özellikler şu anda kullanılamıyor.</string>
     <string name="biometric_error_none_enrolled">Cihazınızda biyometriği kurun.</string>
     <string name="unlock_with_biometric">Biyometrik ile aç</string>
     <string name="password_set_from_settings">Lütfen önce cihazınıza bir şifre koyun</string>
-    <string name="authentication_failed">Doğrulama Başarısız</string>
     <string name="authentication_error">Doğrulama Hatası %s</string>
-    <string name="change_password_length">Şifre uzunluğunu değiştir</string>
-    <string name="default_password_length">varsayılan şifre uzunluğu</string>
     <string name="secret_key">Gizli anahtar</string>
     <string name="keypass_backup">Dumplings Yedekleme</string>
     <string name="google_backup">Google Yedekleme</string>
-    <string name="generate_qr_code">İhracat İhracatı</string>
-    <string name="about_us">Hakkımızda</string>
-    <string name="about_us_desc">Hakkında</string>
-    <string name="app_developer">Geliştirici</string>
     <string name="keepass_backup">KeePass Backup</string>
     <string name="keepass_backup_desc">KeePass CSV dosyasını ithal etmek için seçin</string>
-    <string name="app_desc">Açık kaynak ve çevrimdışı şifre yöneticisi. Mağaza, yönetmek, güvenli bir şekilde kontrol edin.</string>
-    <string name="app_developer_x">X (muhtemelen Twitter)</string>
-    <string name="app_developer_linkedin">LinkedIn</string>
-    <string name="source_code">Kaynak Kodu</string>
-    <string name="app_developer_github">Github</string>
     <string name="invalid_csv_file">Invalid CSV Dosya</string>
     <string name="file_not_found">File bulunamadı (Lütfen tekrar deneyin)</string>
     <string name="invalid_secret_key">Invalid secret key format</string>
@@ -112,7 +86,6 @@
     <string name="hint_change_success">Hint başarıyla değişti</string>
     <string name="hint_removed_success">Hint başarıyla kaldırıldı</string>
     <string name="enter_password_hint">Şifre ipucu</string>
-    <string name="biometric_disabled_due_to_timeout">Lütfen şifre ile giriş yapın çünkü son 24 saat içinde şifre kullanmadınız</string>
     <string name="invalid_csv">Invalid CSV Dosya</string>
     <string name="keyphrase_validate_info">Lütfen yedeklemenizi oluşturmak için kullandığınız anahtara giriniz. Bunu hatırlamanıza yardımcı olmak için bazen bu ekranı göstereceğiz.</string>
     <string name="validate_keyphrase">Keyphrase Check</string>
@@ -134,8 +107,4 @@
     <string name="edit_account">Edit Account</string>
     <string name="app_password_hint_desc">Bir şifre ipucu, unutursanız şifrenizi hatırlamanıza yardımcı olur. Sadece anlamanız gereken bir ipucu olduğundan emin olun.</string>
     <string name="auto_lock">Auto Lock on background</string>
-    <string name="contact_developer">İletişim Geliştirici Geliştirici</string>
-    <string name="contact_via_email">Destek, geri bildirim veya önerileri için bir e-posta gönderin</string>
-    <string name="choose_default_password_length">Varsayılan Şifre Uzunluk</string>
-    <string name="choose_default_password_length_desc">Bu uzunluk, yeni şifreler oluştururken varsayılan olarak kullanılacaktır. Uzun şifreler daha iyi güvenlik sağlar.</string>
 </resources>

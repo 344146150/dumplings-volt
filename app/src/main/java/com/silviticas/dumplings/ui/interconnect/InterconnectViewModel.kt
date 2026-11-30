@@ -16,8 +16,11 @@ class InterconnectViewModel @Inject constructor(
     private val appDb: AppDatabase
 ) : AndroidViewModel(app) {
 
-    /** 所有已关联第三方平台或自建站点的账户，按 provider 在 UI 侧分组 */
-    val linkedAccounts: LiveData<List<AccountModel>> = appDb.getDao().getLinkedAccounts()
+    /**
+     * 「平台」页的数据源：现在取全部账户，平台归属在 UI 侧按 `provider` 或站点域名推导，
+     * 不再要求账号先被手写绑定过某个平台。
+     */
+    val linkedAccounts: LiveData<List<AccountModel>> = appDb.getDao().getAllAccountsLive()
 
     /**
      * 删除站点时**只解绑**，不碰账号本身。

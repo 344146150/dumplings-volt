@@ -36,6 +36,14 @@ class DetailViewModel @Inject constructor(
     private val _accountModel by lazy { MutableStateFlow<AccountModel>(AccountModel()) }
     val accountModel: StateFlow<AccountModel> = _accountModel
 
+    /**
+     * 未保存的编辑草稿，按账户 id 存。
+     *
+     * 只放内存，不落盘：草稿里有明文密码，写进 DataStore 等于给密码多留一份未加密副本。
+     * 因此返回列表再点回同一个账户内容还在，杀进程后失效——这是有意为之。
+     */
+    private val drafts = mutableMapOf<Long, AccountModel>()
+
     /** 「互联」里添加的全部账户，供编辑页「链接」栏跨站点对照 */
     private val _linkedAccounts by lazy { MutableStateFlow<List<AccountModel>>(emptyList()) }
     val linkedAccounts: StateFlow<List<AccountModel>> = _linkedAccounts
@@ -45,7 +53,9 @@ class DetailViewModel @Inject constructor(
             if (id == null) {
                 _accountModel.value = AccountModel(provider = provider)
             } else {
-                _accountModel.value = appDb.getDao().getAccount(id) ?: AccountModel()
+                // 有未保存草稿就用草稿，否则读库
+                _accountModel.value = drafts[id]
+                    ?: (appDb.getDao().getAccount(id) ?: AccountModel())
             }
         }
     }
@@ -65,8 +75,22 @@ class DetailViewModel @Inject constructor(
         }
     }
 
+    /** 刚被打上隐私标记的一次性信号，UI 收到后弹 1.5s 的提示 */
+    private val _privacyJustMarked by lazy { MutableStateFlow(false) }
+    val privacyJustMarked: StateFlow<Boolean> = _privacyJustMarked
+
+    fun consumePrivacyMarked() {
+        _privacyJustMarked.value = false
+    }
+
     fun setAccountModel(accountModel: AccountModel) {
-        _accountModel.value = accountModel
+        // 标题或备注里出现「储蓄卡/信用卡」就自动归到隐私，只判定一次
+        val shouldMark = !accountModel.isPrivate && looksLikeBankCard(accountModel)
+        val next = if (shouldMark) accountModel.copy(isPrivate = true) else accountModel
+        if (shouldMark) _privacyJustMarked.value = true
+
+        _accountModel.value = next
+        next.id?.let { drafts[it] = next }
     }
 
     /**
@@ -92,8 +116,11 @@ class DetailViewModel @Inject constructor(
         viewModelScope.launch {
             accountModel.let {
                 withContext(Dispatchers.IO) {
+                    // 先解开子账号，否则它们会挂在一个不再存在的 parent_id 上
+                    it.id?.let { id -> appDb.getDao().clearChildrenOf(id) }
                     appDb.getDao().deleteAccount(it)
                 }
+                it.id?.let { id -> drafts.remove(id) }
                 autoBackup()
                 onExecCompleted()
             }
@@ -106,10 +133,16 @@ class DetailViewModel @Inject constructor(
                     appDb.getDao().insertOrUpdateAccount(it)
                     autoBackup()
                 }
+                it.id?.let { id -> drafts.remove(id) }
             }
             onExecCompleted()
         }
     }
+    private fun looksLikeBankCard(model: AccountModel): Boolean {
+        val text = listOfNotNull(model.title, model.notes).joinToString(" ")
+        return text.contains("储蓄卡") || text.contains("信用卡")
+    }
+
     private fun autoBackup() {
         viewModelScope.launch {
             app.executeAutoBackup()

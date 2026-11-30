@@ -1,12 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="generate_password">產生密碼</string>
-    <string name="home">主頁</string>
     <string name="delete">刪除</string>
-    <string name="share">分享</string>
-    <string name="app_developer">開發者</string>
-    <string name="app_developer_linkedin">LinkedIn</string>
-    <string name="app_developer_github">GitHub</string>
     <string name="password">密碼</string>
     <string name="cancel">取消</string>
     <string name="yes">是</string>
@@ -19,22 +13,14 @@
     <string name="descending">降序</string>
     <string name="str_continue">繼續</string>
     <string name="back">返回</string>
-    <string name="generate_qr_code">匯出</string>
     <string name="validate">檢查</string>
-    <string name="generate_shortcut_short_label">產生密碼</string>
     <string name="backup_restored">備份已還原</string>
     <string name="send_feedback">傳送意見反映</string>
-    <string name="about_us">關於我們</string>
-    <string name="source_code">原始碼</string>
-    <string name="share_keypass">分享 饺子馅儿</string>
     <string name="create_backup">创建备份</string>
     <string name="edit_account">Edit 账户</string>
-    <string name="notes_optional">注(备选案文)</string>
     <string name="auto_backup">自動備份</string>
-    <string name="enter_password">通行证</string>
     <string name="confirm_password">Confirm Password</string>
     <string name="incorrect_password">更正</string>
-    <string name="app_desc">开放源码和密码管理员。 储存、管理、控制.</string>
     <string name="invalid_csv">Invalid CSV文件</string>
     <string name="invalid_keyphrase">Invalid Keyphrase</string>
     <string name="backup_completed">完成</string>
@@ -44,9 +30,6 @@
     <string name="restore_credentials">进口证书</string>
     <string name="restore_credentials_desc">恢复您的口号</string>
     <string name="send_feedback_desc">报告技术问题或建议新的特点</string>
-    <string name="share_desc">与其他人分享</string>
-    <string name="about_us_desc">问 题</string>
-    <string name="app_developer_x">X(原为Twitter)</string>
     <string name="copied_to_clipboard">涂料</string>
     <string name="login_to_enter_keypass">进入关键班子</string>
     <string name="last_backup_date">最后备份:%s</string>
@@ -57,7 +40,6 @@
     <string name="turn_off_backup">补 补 补 补</string>
     <string name="backup_folder">Backup Folder</string>
     <string name="turn_on_backup">更替</string>
-    <string name="backup_desc">后继器被加密,并储存在你的装置上</string>
     <string name="create_account">设立账户</string>
     <string name="copy_keypharse_msg">页: 1 这一关键词将用于恢复这一备份,如果你复制或写下的话,这不会再由关键Pas提供?</string>
     <string name="account_name">账户名称</string>
@@ -65,8 +47,6 @@
     <string name="tags_comma_separated_optional">分离的Tags comma(选择)</string>
     <string name="website_url_optional">网站长度(选项)</string>
     <string name="override_auto_backup_file">Override Auto Backup file</string>
-    <string name="alert_black_secret_key">请列入机密关键事项</string>
-    <string name="alert_black_account_name">请登录姓名</string>
     <string name="scan_password">页 次</string>
     <string name="custom_keyphrase">习俗关键词</string>
     <string name="generate_keyphrase">2. 基本原理</string>
@@ -93,10 +73,7 @@
     <string name="change_app_password_hint">更改</string>
     <string name="old_password">前言</string>
     <string name="new_password">新通过语</string>
-    <string name="blank_old_password">请进入你原来的密码</string>
     <string name="incorrect_old_password">请进入你正确的旧密码</string>
-    <string name="blank_new_password">请进入你的新的密码</string>
-    <string name="blank_confirm_password">请更正</string>
     <string name="password_change_success">成功更改密码</string>
     <string name="hint_change_success">Hint</string>
     <string name="hint_removed_success">甲型六氯环己烷</string>
@@ -106,10 +83,7 @@
     <string name="unlock_with_biometric">与生物测量的隔离</string>
     <string name="biometric_login_timeout">生物测量仪表征(24小时)</string>
     <string name="password_set_from_settings">请首先从电话环境对您的装置打上密码</string>
-    <string name="authentication_failed">Authentication Failed</string>
     <string name="authentication_error">认证错误%s</string>
-    <string name="change_password_length">更改密码</string>
-    <string name="default_password_length">违约密码长度</string>
     <string name="secret_key">秘 鲁</string>
     <string name="keypass_backup">关键Pas Backup</string>
     <string name="google_backup">出口</string>
@@ -130,11 +104,6 @@
     <string name="valid_keyphrase">Valid Keyphrase</string>
     <string name="mismatch_keyphrase">进入关键语言与背书钥匙不符</string>
     <string name="got_it">签字</string>
-    <string name="biometric_disabled_due_to_timeout">请通过密码表示,因为你过去24小时没有使用过密码</string>
     <string name="invalid_package_signature">无效的包裹签名</string>
     <string name="auto_lock">背 景</string>
-    <string name="contact_developer">联络员</string>
-    <string name="contact_via_email">附上支持、反馈或建议电子邮件</string>
-    <string name="choose_default_password_length">Choose Default Password Length</string>
-    <string name="choose_default_password_length_desc">这一长度将在产生新的密码时用作违约。 较长的密码提供了更好的安全.</string>
 </resources>

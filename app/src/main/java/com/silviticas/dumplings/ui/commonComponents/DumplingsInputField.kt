@@ -1,11 +1,11 @@
 package com.silviticas.dumplings.ui.commonComponents
+import com.silviticas.dumplings.ui.style.DumplingsIcons
 
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
@@ -51,7 +51,7 @@ fun DumplingsInputField(
                             }
                         ) {
                             Icon(
-                                painter = rememberVectorPainter(image = Icons.Rounded.ContentCopy),
+                                painter = rememberVectorPainter(image = DumplingsIcons.ContentCopy),
                                 contentDescription = "复制到剪贴板"
                             )
                         }

@@ -41,9 +41,6 @@ dependencies {
     // apache common codec
     implementation("commons-codec:commons-codec:1.18.0")
 
-    // Androidx Security
-    implementation("androidx.security:security-crypto:1.1.0-alpha07")
-
     api("androidx.documentfile:documentfile:1.1.0")
 
     api("androidx.room:room-runtime:${Versions.room}")
@@ -69,7 +66,7 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.1")
 
     // Test
-    implementation("androidx.test.ext:junit-ktx:1.2.1")
+    androidTestImplementation("androidx.test.ext:junit-ktx:1.2.1")
     androidTestApi("androidx.test:rules:1.6.1")
     testImplementation("junit:junit:4.13.2")
 

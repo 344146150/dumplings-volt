@@ -33,16 +33,10 @@ object Palette {
 
     val FabIcon = Color(0xFF000000)
 
-    // ── 语义色 ──
-    val Income = Color(0xFF34C759)
-    val Expense = Color(0xFFEB4D3D)
-
     val IconBlue = Color(0xFF3478F6)
     val IconGreen = Color(0xFF34C759)
     val IconOrange = Color(0xFFFF9500)
-    val IconRed = Color(0xFFEB4D3D)
     val IconPurple = Color(0xFFAF52DE)
-    val BadgeOrange = Color(0xFFFF9500)
 
     // ── 玻璃面板 ──
     /** 面板底色：半透奶白 */
@@ -60,7 +54,6 @@ object Palette {
      * 现在统一成不透明的 #F1F1F3：白卡上够清晰、灰底上不脏，也不受背后颜色影响。
      */
     val ChipFill = Color(0xFFF1F1F3)
-    val ChipFillPressed = Color(0xFFE8E9EC)
     val ChipFillStrong = Color(0xFFE4E6EA)
 
     /** 分隔线：比胶囊深一档，只用在列表行之间 */
@@ -81,9 +74,8 @@ object Palette {
 
 /** 全项目唯一的圆角令牌。 */
 object Shapes {
-    val SearchField = RoundedCornerShape(12.dp)
-    val SummaryCard = RoundedCornerShape(16.dp)
-    val GroupCard = RoundedCornerShape(16.dp)
+    /** 搜索框：与「更新」胶囊同一视觉——44dp 高、两端全圆 */
+    val SearchField = RoundedCornerShape(999.dp)
     val ListItem = RoundedCornerShape(16.dp)
     val Dock = RoundedCornerShape(50)
 
@@ -110,32 +102,11 @@ object Type {
         color = Palette.TextPrimary
     )
 
-    val LargeAmount = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Bold,
-        fontSize = 36.sp,
-        color = Palette.TextPrimary
-    )
-
     val BillName = TextStyle(
         fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.Medium,
         fontSize = 18.sp,
         color = Palette.TextPrimary
-    )
-
-    val SecondaryText = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Normal,
-        fontSize = 16.sp,
-        color = Palette.TextSecondary
-    )
-
-    val BottomTabText = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Normal,
-        fontSize = 12.sp,
-        color = Palette.TextSecondary
     )
 
     val SearchInput = TextStyle(
@@ -195,13 +166,6 @@ object Type {
         fontWeight = FontWeight.Normal,
         fontSize = 16.sp,
         color = Palette.TextPrimary
-    )
-
-    val FieldHint = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Normal,
-        fontSize = 16.sp,
-        color = Palette.TextTertiary
     )
 
     val ChipText = TextStyle(

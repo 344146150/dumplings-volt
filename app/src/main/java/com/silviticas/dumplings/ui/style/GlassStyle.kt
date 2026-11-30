@@ -109,46 +109,6 @@ fun GlassBackdrop(modifier: Modifier = Modifier) {
 }
 
 /**
- * 居中悬浮磨砂面板：半透奶白 + 顶部柔光渐变 + 大范围极淡软阴影，无实线边框。
- */
-@Composable
-fun GlassPanel(
-    modifier: Modifier = Modifier,
-    content: @Composable ColumnScope.() -> Unit
-) {
-    val shape = Shapes.PanelCorner
-    Box(
-        modifier = modifier
-            .softShadow(
-                shape = shape,
-                blur = 26.dp,
-                spread = 2.dp,
-                offsetY = 8.dp,
-                color = Color(0x1F000000)
-            )
-            .clip(shape)
-            .background(Palette.PanelTint)
-    ) {
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(Palette.PanelSheenTop, Palette.PanelSheenBottom)
-                    )
-                )
-        )
-        Column(
-            modifier = Modifier
-                .fillMaxHeight()
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 26.dp),
-            content = content
-        )
-    }
-}
-
-/**
  * 模块标题 + 模块内容。模块之间靠留白分隔，不使用分割线。
  */
 @Composable

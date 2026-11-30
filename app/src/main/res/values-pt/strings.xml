@@ -1,10 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="generate_password">Gerar senha</string>
-    <string name="app_desc">Gerenciador de senhas off-line e código aberto. Armazenar, gerenciar, assumir o controle com segurança.</string>
-    <string name="home">Home</string>
     <string name="delete">Excluir</string>
-    <string name="generate_shortcut_short_label">Gerar senha</string>
     <string name="backup_restored">Backup restaurado</string>
     <string name="invalid_csv">Arquivo CSV inválido</string>
     <string name="invalid_keyphrase">Inválido Keyphrase</string>
@@ -16,15 +12,6 @@
     <string name="restore_credentials_desc">Restaurar suas senhas de um backup</string>
     <string name="send_feedback">Enviar feedback</string>
     <string name="send_feedback_desc">Relatar questões técnicas ou sugerir novos recursos</string>
-    <string name="share">Compartilhar</string>
-    <string name="about_us">Sobre nós</string>
-    <string name="share_desc">Compartilhar aplicativo com outros</string>
-    <string name="about_us_desc">Sobre nós Desc</string>
-    <string name="app_developer">Desenvolvedor</string>
-    <string name="app_developer_x">X (anteriormente Twitter)</string>
-    <string name="app_developer_linkedin">LinkedIn</string>
-    <string name="source_code">Código de origem</string>
-    <string name="app_developer_github">Github</string>
     <string name="password">Senha</string>
     <string name="copied_to_clipboard">Copiado para clipboard</string>
     <string name="login_to_enter_keypass">Entrar para entrar no Dumplings</string>
@@ -33,12 +20,10 @@
     <string name="delete_account_msg">Você realmente quer excluir esta entrada, não pode ser restaurado</string>
     <string name="cancel">Cancelar</string>
     <string name="feedback_to_keypass">Feedback para Dumplings</string>
-    <string name="share_keypass">Compartilhar Dumplings</string>
     <string name="message_no_accounts">Nenhuma conta encontrada, adicione a partir do botão abaixo</string>
     <string name="turn_off_backup">Desligar backups</string>
     <string name="backup_folder">Pasta de backup</string>
     <string name="turn_on_backup">Ligue os backups</string>
-    <string name="backup_desc">Backups são criptografados com uma senha e armazenados em seu dispositivo</string>
     <string name="yes">Sim</string>
     <string name="create_backup">Criar backup</string>
     <string name="create_account">Criar conta</string>
@@ -51,13 +36,10 @@
     <string name="username_email_phone">Nome de usuário / E-mail / telefone</string>
     <string name="tags_comma_separated_optional">Tags vírgula separado (opcional)</string>
     <string name="website_url_optional">Site url (opcional)</string>
-    <string name="notes_optional">Notas (opcional)</string>
     <string name="auto_backup">Auto Backup</string>
     <string name="disabled">Deficientes</string>
     <string name="enabled">Activado</string>
     <string name="override_auto_backup_file">Substituir arquivo de backup automático</string>
-    <string name="alert_black_secret_key">Por favor, digite a chave secreta</string>
-    <string name="alert_black_account_name">Por favor, insira o nome da conta</string>
     <string name="scan_password">Verificar senha</string>
     <string name="custom_keyphrase">Chaveiro personalizado</string>
     <string name="generate_keyphrase">Gerar Keyphrase</string>
@@ -74,7 +56,6 @@
     <string name="descending">Descender</string>
     <string name="str_continue">Continue</string>
     <string name="back">Voltar</string>
-    <string name="enter_password">Digite a senha</string>
     <string name="create_password">Criar senha</string>
     <string name="confirm_password">Confirmar senha</string>
     <string name="create_password_description">Escolha uma senha para proteger seu aplicativo</string>
@@ -91,10 +72,7 @@
     <string name="change_app_password_hint">Alterar a senha do aplicativo</string>
     <string name="old_password">Senha antiga</string>
     <string name="new_password">Nova senha</string>
-    <string name="blank_old_password">Digite sua senha antiga</string>
     <string name="incorrect_old_password">Digite sua senha antiga correta</string>
-    <string name="blank_new_password">Digite sua nova senha</string>
-    <string name="blank_confirm_password">Por favor, insira senha de confirmação</string>
     <string name="password_change_success">A senha mudou com sucesso</string>
     <string name="hint_change_success">Hint mudou com sucesso</string>
     <string name="hint_removed_success">Hint removido com sucesso</string>
@@ -104,16 +82,12 @@
     <string name="unlock_with_biometric">Desbloqueio com biometria</string>
     <string name="biometric_login_timeout">Biometric Login Timeout (24 horas)</string>
     <string name="password_set_from_settings">Por favor, defina a senha do seu dispositivo primeiro a partir de configurações de telefone</string>
-    <string name="authentication_failed">Autenticação falhada</string>
     <string name="authentication_error">Erro de Autenticação %s</string>
-    <string name="change_password_length">Alterar o comprimento da senha</string>
-    <string name="default_password_length">Comprimento de senha padrão</string>
     <string name="secret_key">Chave secreta</string>
     <string name="keypass_backup">Backup do Dumplings</string>
     <string name="google_backup">Exportação de senha do Chrome/Google</string>
     <string name="keepass_backup">KeePass CSV Exportação</string>
     <string name="keepass_backup_desc">Importar senhas de um arquivo CSV KeePass</string>
-    <string name="generate_qr_code">Exportação</string>
     <string name="invalid_secret_key">Formato de chave secreto inválido</string>
     <string name="invalid_csv_file">Inválido CSV Arquivo</string>
     <string name="file_not_found">Arquivo não encontrado (por favor, tente novamente)</string>
@@ -130,11 +104,6 @@
     <string name="mismatch_keyphrase">Keyphrase inserido não combina com keyphrase de backup</string>
     <string name="validate">Verificação</string>
     <string name="got_it">Entendido</string>
-    <string name="biometric_disabled_due_to_timeout">Faça login via senha porque você não usou senha nas últimas 24 horas</string>
     <string name="invalid_package_signature">Assinatura de pacote inválido</string>
     <string name="auto_lock">Bloqueio automático no fundo</string>
-    <string name="contact_developer">Contacte o Desenvolvedor</string>
-    <string name="contact_via_email">Enviar um e-mail para suporte, feedback ou sugestões</string>
-    <string name="choose_default_password_length">Escolha o comprimento de senha padrão</string>
-    <string name="choose_default_password_length_desc">Este comprimento será usado como padrão ao gerar novas senhas. Senhas mais longas fornecem melhor segurança.</string>
 </resources>

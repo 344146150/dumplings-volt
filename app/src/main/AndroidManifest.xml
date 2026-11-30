@@ -25,9 +25,6 @@
             android:name=".ui.CrashActivity"
             android:exported="false" />
         <activity
-            android:name=".ui.generate.GeneratePasswordActivity"
-            android:exported="true" />
-        <activity
             android:name="com.journeyapps.barcodescanner.CaptureActivity"
             android:exported="false"
             android:screenOrientation="portrait"
@@ -41,10 +38,6 @@
 
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-
-            <meta-data
-                android:name="android.app.shortcuts"
-                android:resource="@xml/shortcuts" />
         </activity>
 
         <!-- If you want to disable android.startup completely. -->

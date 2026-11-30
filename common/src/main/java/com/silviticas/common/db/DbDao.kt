@@ -26,10 +26,15 @@ interface DbDao {
     suspend fun insertOrUpdateAccount(accountModel: List<AccountModel>)
 
     @Query("SELECT * FROM account ORDER BY title ASC")
-    fun getAllAccounts(): LiveData<List<AccountModel>>
-
-    @Query("SELECT * FROM account ORDER BY title ASC")
     suspend fun getAllAccountsList(): List<AccountModel>
+
+    /** 隐私页：只取被标记为银行卡的账户 */
+    @Query("SELECT * FROM account WHERE is_private = 1 ORDER BY title ASC")
+    fun getPrivateAccounts(): LiveData<List<AccountModel>>
+
+    /** 全部账户：平台页要按站点域名自动归类，不能只取已手写 provider 的那些 */
+    @Query("SELECT * FROM account ORDER BY title ASC")
+    fun getAllAccountsLive(): LiveData<List<AccountModel>>
 
     /** 已关联第三方平台的账户，供「互联」页分组展示 */
     @Query("SELECT * FROM account WHERE provider IS NOT NULL AND provider <> '' ORDER BY title ASC")
@@ -46,15 +51,14 @@ interface DbDao {
     @Query("SELECT * FROM account WHERE site = :packageName ORDER BY title ASC")
     suspend fun getAllAccountsListByPackageName(packageName: String): List<AccountModel>
 
-
-    @Query("SELECT * FROM account where username = :username")
-    suspend fun getAccountDetail(username: String): AccountModel?
-
     @Query(
         "SELECT * FROM account " +
             "WHERE " +
-            // 主页只放普通账户，第三方平台的账户统一归「互联」页管理
-            "(provider IS NULL OR provider = '') " +
+            // 「全部」页放普通账户 + 所有挂在父账号下的子账号；
+            // 纯平台账号（没有父账号）只在「平台」页出现
+            "((provider IS NULL OR provider = '') OR parent_id IS NOT NULL) " +
+            // 银行卡单独归「隐私」页，不进「全部」
+            "AND is_private = 0 " +
             "AND CASE WHEN :tag IS NOT NULL " +
             "THEN (tags LIKE '%'||:tag||'%' ) " +
             "ELSE 1 END " +
@@ -106,6 +110,10 @@ interface DbDao {
             "AND (provider IS NULL OR provider = '')"
     )
     fun getTags(): Flow<List<String>>
+
+    /** 父账号被删时，把挂在它下面的子账号还原成独立账号，避免出现指向不存在 id 的孤儿 */
+    @Query("UPDATE account SET parent_id = NULL WHERE parent_id = :parentId")
+    suspend fun clearChildrenOf(parentId: Long)
 
     @Query("DELETE from account WHERE id = :id")
     suspend fun deleteAccount(id: Long?)

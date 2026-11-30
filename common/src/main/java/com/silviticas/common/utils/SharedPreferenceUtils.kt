@@ -106,6 +106,16 @@ suspend fun Context.setOverrideAutoBackup(overrideAutoBackup: Boolean) {
     }
 }
 
+/**
+ * 记下"刚刚提示过更新"。用户忽略之后，要过 24 小时才会再提示一次，
+ * 这期间即使后台又查到了同一个新版本也不再打扰。
+ */
+suspend fun Context.markUpdatePrompted() {
+    getUserSettingsDataStore().updateData {
+        it.copy(lastUpdatePromptTime = System.currentTimeMillis())
+    }
+}
+
 suspend fun Context.setUserSettings(userSettings: UserSettings) {
     getUserSettingsDataStore().updateData {
         userSettings

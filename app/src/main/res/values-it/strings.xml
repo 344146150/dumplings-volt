@@ -1,10 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="override_auto_backup_file">Ignora il file di backup automatico</string>
-    <string name="generate_password">Generare password</string>
-    <string name="home">Home</string>
     <string name="delete">Cancella</string>
-    <string name="generate_shortcut_short_label">Generare password</string>
     <string name="backup_restored">Ripristino del backup</string>
     <string name="invalid_keyphrase">Frase chiave non valida</string>
     <string name="backup_completed">Backup completato</string>
@@ -14,8 +11,6 @@
     <string name="restore_credentials_desc">Ripristina le password da un backup</string>
     <string name="send_feedback">Invia feedback</string>
     <string name="send_feedback_desc">Segnala problemi tecnici o suggerisci nuove funzionalità</string>
-    <string name="share">Condividi</string>
-    <string name="share_desc">Condividi app con altri</string>
     <string name="password">Password</string>
     <string name="copied_to_clipboard">Copied a clipboard</string>
     <string name="login_to_enter_keypass">Accedi per inserire Dumplings</string>
@@ -24,12 +19,10 @@
     <string name="delete_account_msg">Vuoi davvero eliminare questa voce, non può essere ripristinato</string>
     <string name="cancel">Annulla</string>
     <string name="feedback_to_keypass">Feedback a Dumplings</string>
-    <string name="share_keypass">Condividi Dumplings</string>
     <string name="message_no_accounts">Nessun Account trovato, si prega di aggiungere dal pulsante sottostante</string>
     <string name="turn_off_backup">Attivare i backup</string>
     <string name="backup_folder">Cartella di backup</string>
     <string name="turn_on_backup">Attivare i backup</string>
-    <string name="backup_desc">I backup sono crittografati con un passphrase e memorizzati sul dispositivo</string>
     <string name="yes">Sì</string>
     <string name="create_backup">Crea backup</string>
     <string name="alert">Avviso</string>
@@ -40,12 +33,9 @@
     <string name="username_email_phone">Nome utente/Email/Phone</string>
     <string name="tags_comma_separated_optional">Tags virgola separata (opzionale)</string>
     <string name="website_url_optional">Sito web url (opzionale)</string>
-    <string name="notes_optional">Note (opzionale)</string>
     <string name="auto_backup">Backup automatico</string>
     <string name="disabled">Disabili</string>
     <string name="enabled">Abilitato</string>
-    <string name="alert_black_secret_key">Inserisci la chiave segreta</string>
-    <string name="alert_black_account_name">Inserisci il nome dell\'account</string>
     <string name="scan_password">Scansione password</string>
     <string name="custom_keyphrase">Tastiera personalizzata</string>
     <string name="generate_keyphrase">Generare Keyphrase</string>
@@ -61,7 +51,6 @@
     <string name="descending">Discussione</string>
     <string name="str_continue">Continua</string>
     <string name="back">Indietro</string>
-    <string name="enter_password">Inserisci password</string>
     <string name="create_password">Crea password</string>
     <string name="confirm_password">Conferma la password</string>
     <string name="create_password_description">Scegli una password per proteggere l\'app</string>
@@ -72,32 +61,17 @@
     <string name="change_app_password">Cambia password</string>
     <string name="old_password">Vecchia password</string>
     <string name="new_password">Nuova password</string>
-    <string name="blank_old_password">Inserisci la tua vecchia password</string>
     <string name="incorrect_old_password">Inserisci la password vecchia corretta</string>
-    <string name="blank_new_password">Inserisci la nuova password</string>
-    <string name="blank_confirm_password">Si prega di inserire la password di conferma</string>
     <string name="password_change_success">Password modificata con successo</string>
     <string name="biometric_error_no_hardware">Nessuna funzionalità biometrica disponibile su questo dispositivo.</string>
     <string name="biometric_error_hw_unavailable">Attualmente non sono disponibili caratteristiche biometriche.</string>
     <string name="biometric_error_none_enrolled">Impostazione biometrica sul dispositivo.</string>
     <string name="unlock_with_biometric">Sbloccaggio con biometrico</string>
     <string name="password_set_from_settings">Si prega di impostare la password per il dispositivo prima dalle impostazioni del telefono</string>
-    <string name="authentication_failed">Autenticazione non riuscita</string>
     <string name="authentication_error">Errore di autenticazione %s</string>
-    <string name="change_password_length">Modifica la lunghezza della password</string>
-    <string name="default_password_length">Lunghezza password predefinita</string>
     <string name="secret_key">Chiave segreta</string>
     <string name="keypass_backup">Backup Dumplings</string>
     <string name="google_backup">Esportazione password Chrome/Google</string>
-    <string name="generate_qr_code">Esportazione</string>
-    <string name="app_desc">Open-source &amp; offline password manager. Conservare, gestire, prendere il controllo in modo sicuro.</string>
-    <string name="app_developer">Sviluppatore</string>
-    <string name="app_developer_x">X (precedentemente Twitter)</string>
-    <string name="app_developer_linkedin">LinkedIn</string>
-    <string name="about_us">Informazioni su di noi</string>
-    <string name="about_us_desc">Su di noi Desc</string>
-    <string name="source_code">Codice sorgente</string>
-    <string name="app_developer_github">Github</string>
     <string name="keepass_backup">Esportazione CSV KeepPass</string>
     <string name="keepass_backup_desc">Importa password da file CSV KeePass</string>
     <string name="invalid_secret_key">Formato chiave segreto non valido</string>
@@ -111,7 +85,6 @@
     <string name="change_app_password_hint">Cambia App Password Hit</string>
     <string name="hint_change_success">Hint è cambiato con successo</string>
     <string name="hint_removed_success">Hint rimosso con successo</string>
-    <string name="biometric_disabled_due_to_timeout">Si prega di effettuare il login tramite password perché non hai usato la password nelle ultime 24 ore</string>
     <string name="invalid_csv">CSV non valido File</string>
     <string name="keyphrase_validate_info">Si prega di inserire il keyphrase utilizzato per creare il backup. Di tanto in tanto mostreremo questo schermo per aiutarti a ricordarlo.</string>
     <string name="validate_keyphrase">Controllo tastiere</string>
@@ -133,8 +106,4 @@
     <string name="edit_account">Modifica account</string>
     <string name="app_password_hint_desc">Un suggerimento password ti aiuta a ricordare la tua password se lo dimentichi. Assicurati che sia un suggerimento solo che capiresti.</string>
     <string name="auto_lock">Blocco automatico su sfondo</string>
-    <string name="contact_developer">Sviluppatore di contatto</string>
-    <string name="contact_via_email">Invia un\'email di supporto, feedback o suggerimenti</string>
-    <string name="choose_default_password_length">Scegli la lunghezza della password predefinita</string>
-    <string name="choose_default_password_length_desc">Questa lunghezza verrà utilizzata come predefinito quando si generano nuove password. Le password più lunghe forniscono una migliore sicurezza.</string>
 </resources>

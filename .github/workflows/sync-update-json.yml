@@ -1,0 +1,54 @@
+name: sync update.json
+
+# 发 Release 时把 app/build.gradle.kts 里的 versionCode / versionName 写进 update.json，
+# 客户端读的就是这个文件的 raw 地址。这样发版只需要改 gradle 里的两行，不用再手改 json。
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      # release 事件下默认 checkout 的是 tag（detached HEAD），必须显式切回分支才能 push
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: 读取 gradle 里的版本号
+        id: v
+        run: |
+          CODE=$(grep -oP 'versionCode\s*=\s*\K\d+' app/build.gradle.kts | head -1)
+          NAME=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts | head -1)
+          if [ -z "$CODE" ] || [ -z "$NAME" ]; then
+            echo "没读到版本号，检查 app/build.gradle.kts 的写法"
+            exit 1
+          fi
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+
+      - name: 写入 update.json
+        run: |
+          cat > update.json <<EOF
+          {
+            "versionCode": ${{ steps.v.outputs.code }},
+            "versionName": "${{ steps.v.outputs.name }}",
+            "downloadUrl": "https://github.com/${{ github.repository }}/releases/latest"
+          }
+          EOF
+
+      - name: 提交
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add update.json
+          if git diff --staged --quiet; then
+            echo "update.json 无变化，跳过提交"
+          else
+            git commit -m "chore: sync update.json for ${{ steps.v.outputs.name }}"
+            git push
+          fi
