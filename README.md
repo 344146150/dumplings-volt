@@ -5,7 +5,7 @@
 > 仓库名 `dumplings-volt`，应用显示名「饺子馅儿」，包名 `com.silviticas.dumplings`。
 
 <p align="left">
-  <img alt="version" src="https://img.shields.io/badge/version-3.0-blue">
+  <img alt="version" src="https://img.shields.io/badge/version-3.0.1-blue">
   <img alt="minSdk" src="https://img.shields.io/badge/minSdk-23-green">
   <img alt="license" src="https://img.shields.io/badge/license-MIT-black">
 </p>
@@ -54,7 +54,7 @@ Kotlin 2.0.21 · Jetpack Compose (Material 3) · AGP 8.10.0 / Gradle 8.14 · JDK
 |---|---|
 | applicationId | `com.silviticas.dumplings` |
 | minSdk / targetSdk | 23 / 35 |
-| versionName / versionCode | 3.0 / 3000 |
+| versionName / versionCode | 3.0.1 / 3001 |
 | 变体 | `free`（默认）、`pro`（`.pro` 后缀），debug 带 `.staging` 后缀 |
 
 ## 目录结构
@@ -125,7 +125,21 @@ RELEASE_KEY_PASSWORD=<口令>
 
 ## 下载
 
-见 [Releases](../../releases)：`dumplings-volt-v3.0-release.apk` 与 `dumplings-volt-v3.0-debug.apk`。
+见 [Releases](../../releases)。仓库只发布 release 包：debug 包 `android:debuggable=true`，`adb` 可以直接读应用私有目录，对存密码的应用等于把库和库口令一起敞开，因此不进发布物。
+
+## 备份文件格式
+
+`.keypass` 是加密后的 JSON。当前写入 v2 格式：
+
+```
+"DMBK" | 版本(1B) | IV(12B) | AES-GCM 密文 + 认证标签(16B)
+├─ 每次备份重新取随机 IV，同样的内容不会产生同样的密文
+└─ 认证标签让文件被改写、截断时直接报错，而不是解出一段被篡改的 JSON
+```
+
+v3.0 及更早导出的旧备份是 AES-CBC + 全零 IV、无文件头，仍可导入：解密时按文件头四个字节判定格式，不含魔数即走旧路径。**只保留读，不再写旧格式**——新备份一律 v2。
+
+密钥是 16 字符随机串，首次备份时生成并提示你保存，存在 `user-settings.json`（由 Android Keystore 内的 AES 密钥封装）。丢了密钥，旧备份无法恢复；改用新口令重新导出一次即可轮换。
 
 ## 许可证
 

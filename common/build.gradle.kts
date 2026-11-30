@@ -71,6 +71,7 @@ dependencies {
     // Test
     implementation("androidx.test.ext:junit-ktx:1.2.1")
     androidTestApi("androidx.test:rules:1.6.1")
+    testImplementation("junit:junit:4.13.2")
 
     implementation("net.zetetic:sqlcipher-android:4.7.2@aar")
     implementation("androidx.sqlite:sqlite:2.5.1")

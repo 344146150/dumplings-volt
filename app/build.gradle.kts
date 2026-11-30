@@ -45,8 +45,8 @@ android {
         applicationId = appPackageId
         minSdk = 23
         targetSdk = 35
-        versionCode = 3000
-        versionName = "3.0"
+        versionCode = 3001
+        versionName = "3.0.1"
 
         buildConfigField("String", "UPDATE_CHECK_URL", "\"$updateCheckUrl\"")
 
