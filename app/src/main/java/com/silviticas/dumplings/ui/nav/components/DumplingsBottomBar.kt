@@ -49,6 +49,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.silviticas.dumplings.ui.style.DumplingsIcons
@@ -56,6 +57,7 @@ import com.silviticas.dumplings.ui.nav.BottomNavViewModel
 import com.silviticas.dumplings.ui.redux.actions.NavigationAction
 import com.silviticas.dumplings.ui.redux.selectState
 import com.silviticas.dumplings.ui.redux.states.AccountDetailState
+import com.silviticas.dumplings.R
 import com.silviticas.dumplings.ui.redux.states.HomeState
 import com.silviticas.dumplings.ui.redux.states.InterconnectState
 import com.silviticas.dumplings.ui.style.softShadow
@@ -189,8 +191,8 @@ fun DumplingsBottomBar(
                         DockAction(
                             modifier = Modifier.width(itemWidth),
                             selected = selectedIndex == 0,
-                            icon = DumplingsIcons.LinkOutlined,
-                            label = "平台",
+                            icon = painterResource(id = R.drawable.ic_tab_accounts),
+                            label = "主页",
                             onClick = {
                                 breathe()
                                 dispatchAction(
@@ -201,8 +203,8 @@ fun DumplingsBottomBar(
                         DockAction(
                             modifier = Modifier.width(itemWidth),
                             selected = selectedIndex == 1,
-                            icon = Icons.Outlined.Home,
-                            label = "全部",
+                            icon = painterResource(id = R.drawable.ic_tab_home),
+                            label = "账号",
                             onClick = {
                                 breathe()
                                 dispatchAction(
@@ -213,7 +215,7 @@ fun DumplingsBottomBar(
                         DockAction(
                             modifier = Modifier.width(itemWidth),
                             selected = selectedIndex == 2,
-                            icon = Icons.Outlined.Settings,
+                            icon = painterResource(id = R.drawable.ic_tab_settings),
                             label = "设置",
                             onClick = {
                                 breathe()
@@ -267,7 +269,7 @@ fun DumplingsBottomBar(
 private fun DockAction(
     modifier: Modifier = Modifier,
     selected: Boolean,
-    icon: ImageVector,
+    icon: androidx.compose.ui.graphics.painter.Painter,
     label: String,
     onClick: () -> Unit
 ) {
@@ -299,7 +301,7 @@ private fun DockAction(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Icon(
-            imageVector = icon,
+            painter = icon,
             contentDescription = label,
             modifier = Modifier.size(DockIconSize),
             tint = tint

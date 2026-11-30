@@ -110,7 +110,7 @@
     <string name="auto_lock">后台自动锁定</string>
     <string name="detail_panel_subtitle">所有信息只保存在本机</string>
     <string name="detail_section_account">账户</string>
-    <string name="detail_section_credentials">密码与密钥</string>
+    <string name="detail_section_credentials">密码</string>
     <string name="detail_section_more">更多</string>
     <string name="detail_generate_password">生成</string>
     <string name="detail_scan_fill">扫码</string>
@@ -124,7 +124,7 @@
     <string name="detail_compact_title">%1$s 账户</string>
     <string name="detail_compact_subtitle">只填账号和密码，保存后会归到「%1$s」下。</string>
     <string name="detail_compact_account">账号</string>
-    <string name="interconnect_title">平台</string>
+    <string name="interconnect_title">主页</string>
     <string name="interconnect_add_first">添加第一个互联账户</string>
     <string name="interconnect_picker_title">添加互联账户</string>
     <string name="interconnect_group_domestic">国内账户</string>
@@ -153,7 +153,7 @@
     <string name="password_same_as_old">新密码不能和当前密码相同</string>
     <string name="auto_update">自动更新</string>
     <string name="auto_update_no_source">未配置更新源</string>
-    <string name="auto_update_checked">上次检查：%1$s</string>
+    <string name="auto_update_checked">每次启动检查 · 上次：%1$s</string>
     <string name="auto_update_never">尚未检查</string>
     <string name="auto_update_up_to_date">已是最新版本</string>
     <string name="interconnect_hint">点左侧图标\n展开该平台的账户</string>
@@ -191,14 +191,19 @@
     <string name="update_later">稍后</string>
     <string name="update_no_url">未配置下载地址</string>
     <string name="interconnect_show_more">点击显示 %1$d 条</string>
-    <string name="detail_section_parent">父账号</string>
-    <string name="detail_parent_unset">未设置父账号</string>
+    <string name="detail_section_parent">绑定账号</string>
+    <string name="detail_parent_unset">未设置绑定账号</string>
     <string name="detail_parent_bound">挂在「%1$s」下</string>
-    <string name="detail_parent_tap">点一个账号，把它设为自己的父账号</string>
+    <string name="detail_parent_tap">点一个账号，把它设为自己的绑定账号</string>
     <string name="provider_netease">网易</string>
     <string name="detail_notes_hint">备注只在编辑页可见，「全部」列表里不会显示</string>
     <string name="notes_optional">备注（可选）</string>
     <string name="auto_detect_import">自动识别</string>
     <string name="auto_detect_import_desc">选任意 CSV，按表头自动匹配账户／密码／地址</string>
     <string name="detail_compact_nickname">账户昵称（可选）</string>
+    <string name="detail_derived_section">衍生账号</string>
+    <string name="detail_is_anchor">设为绑定账号</string>
+    <string name="detail_is_anchor_desc">开启后，该账户会出现在「账号」页衍生账号的候选中</string>
+    <string name="detail_derived_empty">还没有绑定账号。请先在「主页」页把某个账户设为绑定账号</string>
+    <string name="provider_protonmail">ProtonMail</string>
 </resources>

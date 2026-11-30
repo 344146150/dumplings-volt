@@ -21,10 +21,11 @@ const val DB_VERSION_8 = 8
 const val DB_VERSION_9 = 9
 const val DB_VERSION_10 = 10
 const val DB_VERSION_11 = 11
+const val DB_VERSION_12 = 12
 
 @Database(
     entities = [AccountModel::class],
-    version = DB_VERSION_11,
+    version = DB_VERSION_12,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {

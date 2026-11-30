@@ -108,6 +108,7 @@ import java.net.MalformedURLException
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.silviticas.dumplings.ui.style.IcostSwitch
 import com.silviticas.dumplings.ui.style.Palette
 import com.silviticas.dumplings.ui.style.Shapes
 import com.silviticas.dumplings.ui.style.Type
@@ -518,90 +519,105 @@ private fun AccountDetailGlassContent(
                 )
 
 
-                GlassTextField(
-                    label = stringResource(id = R.string.secret_key),
-                    value = accountModel.secret,
-                    onValueChange = {
-                        updateAccountModel(accountModel.copy(secret = it))
-                    },
-                    testTag = "secretKey",
-                    trailing = {}
-                )
             }
 
             Spacer(modifier = Modifier.height(22.dp))
 
-            // 父账号：只允许挂到同一平台下的另一个账号下面，跨平台折叠不起来
-            GlassSection(title = stringResource(id = R.string.detail_section_parent)) {
-                // 平台归属现在是推导出来的，父子候选也要用推导后的 key 比对，否则 site 相同但没手写 provider 的账号会被漏掉
-                fun effectiveKeyOf(a: com.silviticas.common.data.AccountModel): String? =
-                    a.provider?.takeIf { it.isNotBlank() }
-                        ?: com.silviticas.dumplings.ui.style.Providers.providerKeyForSite(a.site)
-
-                val currentKey = effectiveKeyOf(accountModel)
-                val currentParent = linkedAccounts.firstOrNull { it.id == accountModel.parentId }
-                val candidates = linkedAccounts.filter {
-                    it.id != accountModel.id &&
-                        effectiveKeyOf(it) == currentKey &&
-                        // 不能选自己的孩子，否则形成环
-                        it.parentId != accountModel.id
+            // 平台页（compact）：本账户是否被设为绑定账号；账号页：选择衍生自哪个绑定账号
+            GlassSection(
+                title = if (compact) {
+                    stringResource(id = R.string.detail_section_parent)
+                } else {
+                    stringResource(id = R.string.detail_derived_section)
                 }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    GlassDisclosureChip(
-                        text = currentParent?.let {
-                            stringResource(
-                                id = R.string.detail_parent_bound,
-                                it.title?.takeIf { t -> t.isNotBlank() } ?: it.username.orEmpty()
+            ) {
+                if (compact) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(id = R.string.detail_is_anchor),
+                                fontSize = 15.sp,
+                                color = Palette.TextPrimary
                             )
-                        } ?: stringResource(id = R.string.detail_parent_unset),
-                        expanded = parentExpanded,
-                        icon = DumplingsIcons.Link,
-                        onClick = { parentExpanded = !parentExpanded }
-                    )
-                    if (currentParent != null) {
-                        GlassChip(
-                            text = stringResource(id = R.string.detail_link_unbind),
-                            icon = Icons.Rounded.Close,
-                            onClick = { updateAccountModel(accountModel.copy(parentId = null)) }
+                            Text(
+                                text = stringResource(id = R.string.detail_is_anchor_desc),
+                                fontSize = 12.sp,
+                                color = Palette.TextSecondary
+                            )
+                        }
+                        IcostSwitch(
+                            checked = accountModel.isAnchor,
+                            onCheckedChange = { on ->
+                                updateAccountModel(accountModel.copy(isAnchor = on))
+                            }
                         )
                     }
-                }
+                } else {
+                    // 候选只含被显式设为绑定账号的账户，且排除自己
+                    val candidates = linkedAccounts.filter {
+                        it.isAnchor && it.id != accountModel.id
+                    }
+                    val currentParent = linkedAccounts.firstOrNull { it.id == accountModel.parentId }
 
-                AnimatedVisibility(
-                    visible = parentExpanded,
-                    enter = expandVertically() + fadeIn(),
-                    exit = shrinkVertically() + fadeOut()
-                ) {
-                    if (candidates.isEmpty()) {
-                        Text(
-                            text = stringResource(id = R.string.detail_link_empty_all),
-                            style = Type.FieldLabel
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        GlassDisclosureChip(
+                            text = currentParent?.let {
+                                stringResource(
+                                    id = R.string.detail_parent_bound,
+                                    it.title?.takeIf { t -> t.isNotBlank() } ?: it.username.orEmpty()
+                                )
+                            } ?: stringResource(id = R.string.detail_parent_unset),
+                            expanded = parentExpanded,
+                            icon = DumplingsIcons.Link,
+                            onClick = { parentExpanded = !parentExpanded }
                         )
-                    } else {
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
+                        if (currentParent != null) {
+                            GlassChip(
+                                text = stringResource(id = R.string.detail_link_unbind),
+                                icon = Icons.Rounded.Close,
+                                onClick = { updateAccountModel(accountModel.copy(parentId = null)) }
+                            )
+                        }
+                    }
+
+                    AnimatedVisibility(
+                        visible = parentExpanded,
+                        enter = expandVertically() + fadeIn(),
+                        exit = shrinkVertically() + fadeOut()
+                    ) {
+                        if (candidates.isEmpty()) {
                             Text(
-                                text = stringResource(id = R.string.detail_parent_tap),
+                                text = stringResource(id = R.string.detail_derived_empty),
                                 style = Type.FieldLabel
                             )
-                            candidates.forEach { candidate ->
-                                LinkAccountRow(
-                                    title = candidate.title?.takeIf { it.isNotBlank() }
-                                        ?: candidate.username.orEmpty(),
-                                    username = candidate.username.orEmpty(),
-                                    platform = providerLabel(candidate.provider, sites),
-                                    onClick = {
-                                        updateAccountModel(accountModel.copy(parentId = candidate.id))
-                                        parentExpanded = false
-                                    }
+                        } else {
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = stringResource(id = R.string.detail_parent_tap),
+                                    style = Type.FieldLabel
                                 )
+                                candidates.forEach { candidate ->
+                                    LinkAccountRow(
+                                        title = candidate.title?.takeIf { it.isNotBlank() }
+                                            ?: candidate.username.orEmpty(),
+                                        username = candidate.username.orEmpty(),
+                                        platform = providerLabel(candidate.provider, sites),
+                                        onClick = {
+                                            updateAccountModel(accountModel.copy(parentId = candidate.id))
+                                            parentExpanded = false
+                                        }
+                                    )
+                                }
                             }
                         }
                     }

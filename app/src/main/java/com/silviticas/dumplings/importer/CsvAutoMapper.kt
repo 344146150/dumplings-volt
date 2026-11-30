@@ -45,7 +45,8 @@ object CsvAutoMapper {
             "microsoft" to listOf("微软", "microsoft", "outlook"),
             "meta" to listOf("meta", "facebook", "instagram"),
             "x" to listOf("twitter", "x"),
-            "github" to listOf("github")
+            "github" to listOf("github"),
+            "protonmail" to listOf("protonmail", "proton", "质子")
         )
         return aliases.entries.firstOrNull { (key, words) ->
             v == key || words.any { v.contains(it) }

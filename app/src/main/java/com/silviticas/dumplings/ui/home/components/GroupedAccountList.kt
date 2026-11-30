@@ -19,7 +19,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -100,7 +101,9 @@ fun GroupedAccountList(
     onClick: (AccountModel) -> Unit
 ) {
     val sections = remember(accounts) { buildSections(accounts) }
-    val listState = rememberLazyListState()
+    // 返回必须回到原位：rememberSaveable 持有 firstVisibleItemIndex/offset，
+    // 普通 remember 会在页面销毁重建时丢失
+    val listState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
     val scope = rememberCoroutineScope()
 
     // 字母 → LazyColumn 的 item 下标（每个分组一个 header）

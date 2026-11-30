@@ -120,7 +120,7 @@
     <string name="auto_lock">Auto Lock on background</string>
     <string name="detail_panel_subtitle">Everything stays on this device</string>
     <string name="detail_section_account">Account</string>
-    <string name="detail_section_credentials">Credentials</string>
+    <string name="detail_section_credentials">Password</string>
     <string name="detail_section_more">More</string>
     <string name="detail_generate_password">Generate</string>
     <string name="detail_scan_fill">Scan</string>
@@ -135,7 +135,7 @@
     <string name="detail_compact_title">%1$s account</string>
     <string name="detail_compact_subtitle">Only account and password. Saved under %1$s.</string>
     <string name="detail_compact_account">Account</string>
-    <string name="interconnect_title">Platforms</string>
+    <string name="interconnect_title">Home</string>
     <string name="interconnect_add_first">Add your first linked account</string>
     <string name="interconnect_picker_title">Add a linked account</string>
     <string name="interconnect_group_domestic">Domestic</string>
@@ -164,7 +164,7 @@
     <string name="password_same_as_old">New PIN must differ from the current one</string>
     <string name="auto_update">Auto update</string>
     <string name="auto_update_no_source">No update source configured</string>
-    <string name="auto_update_checked">Last checked: %1$s</string>
+    <string name="auto_update_checked">Checked on launch · last: %1$s</string>
     <string name="auto_update_never">Never checked</string>
     <string name="auto_update_up_to_date">Already on the latest version</string>
     <string name="interconnect_hint">Tap an icon on the left\nto open its accounts</string>
@@ -202,14 +202,19 @@
     <string name="update_later">Later</string>
     <string name="update_no_url">No download link configured</string>
     <string name="interconnect_show_more">Tap to show %1$d more</string>
-    <string name="detail_section_parent">Parent account</string>
-    <string name="detail_parent_unset">No parent account</string>
+    <string name="detail_section_parent">Bound account</string>
+    <string name="detail_parent_unset">No bound account</string>
     <string name="detail_parent_bound">Under %1$s</string>
-    <string name="detail_parent_tap">Tap an account to nest this one under it</string>
+    <string name="detail_parent_tap">Tap an account to bind this one under it</string>
     <string name="provider_netease">NetEase</string>
     <string name="detail_notes_hint">Only visible here — notes are never shown in the All list</string>
     <string name="notes_optional">Notes (optional)</string>
     <string name="auto_detect_import">Auto-detect CSV</string>
     <string name="auto_detect_import_desc">Pick any CSV; columns are matched by header name</string>
     <string name="detail_compact_nickname">Nickname (optional)</string>
+    <string name="detail_derived_section">Derived account</string>
+    <string name="detail_is_anchor">Set as bound account</string>
+    <string name="detail_is_anchor_desc">Once enabled, this account appears as a candidate on the Accounts page</string>
+    <string name="detail_derived_empty">No bound account yet. Set one on the Home page first</string>
+    <string name="provider_protonmail">ProtonMail</string>
 </resources>

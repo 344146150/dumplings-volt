@@ -16,6 +16,7 @@ import com.silviticas.common.DB_VERSION_8
 import com.silviticas.common.DB_VERSION_9
 import com.silviticas.common.DB_VERSION_10
 import com.silviticas.common.DB_VERSION_11
+import com.silviticas.common.DB_VERSION_12
 import com.silviticas.common.R
 import com.silviticas.common.utils.getRandomString
 import com.silviticas.common.utils.getUserSettingsOrNull
@@ -130,6 +131,12 @@ object AppModule {
             override fun migrate(database: SupportSQLiteDatabase) {
                 // 隐私账户（银行卡）：默认 0，老数据全是普通账户
                 database.execSQL("ALTER TABLE `account` ADD COLUMN `is_private` INTEGER NOT NULL DEFAULT 0")
+            }
+        })
+        builder.addMigrations(object : Migration(DB_VERSION_11, DB_VERSION_12) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                // 绑定账号标记：老数据一律 0，候选列表初始为空
+                database.execSQL("ALTER TABLE `account` ADD COLUMN `is_anchor` INTEGER NOT NULL DEFAULT 0")
             }
         })
         return builder.build()

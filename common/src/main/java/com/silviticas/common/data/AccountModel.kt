@@ -80,6 +80,14 @@ data class AccountModel(
     @SerializedName("is_private")
     var isPrivate: Boolean = false,
 
+    /**
+     * 是否为绑定账号（上游）。只有被显式开启的账户才会出现在「账号」页的衍生账号候选里。
+     * 与 [parentId] 独立：一个账户可以既是别人的绑定账号，又挂在另一个绑定账号下。
+     */
+    @ColumnInfo(name = "is_anchor")
+    @SerializedName("is_anchor")
+    var isAnchor: Boolean = false,
+
     @ColumnInfo(name = "parent_id")
     @SerializedName("parent_id")
     var parentId: Long? = null

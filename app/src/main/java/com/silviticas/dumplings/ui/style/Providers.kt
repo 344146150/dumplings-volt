@@ -51,7 +51,8 @@ object Providers {
         Provider("microsoft", R.string.provider_microsoft, "软", ProviderGroup.OVERSEAS, Color(0xFF0078D4), R.drawable.ic_provider_microsoft),
         Provider("meta", R.string.provider_meta, "M", ProviderGroup.OVERSEAS, Color(0xFF0866FF), R.drawable.ic_provider_meta),
         Provider("x", R.string.provider_x, "X", ProviderGroup.OVERSEAS, Color(0xFF14161A), R.drawable.ic_provider_x),
-        Provider("github", R.string.provider_github, "G", ProviderGroup.OVERSEAS, Color(0xFF24292F), R.drawable.ic_provider_github)
+        Provider("github", R.string.provider_github, "G", ProviderGroup.OVERSEAS, Color(0xFF24292F), R.drawable.ic_provider_github),
+        Provider("protonmail", R.string.provider_protonmail, "P", ProviderGroup.OVERSEAS, Color(0xFF6D4AFF), R.drawable.ic_provider_protonmail)
     )
 
     val all = domestic + overseas
@@ -105,7 +106,10 @@ object Providers {
         "meta" to "fb.com",
         "x" to "x.com",
         "x" to "twitter.com",
-        "github" to "github.com"
+        "github" to "github.com",
+        "protonmail" to "proton.me",
+        "protonmail" to "protonmail.com",
+        "protonmail" to "pm.me"
     ).sortedByDescending { it.second.length }
 
     /** 站点字段既可能是完整 URL，也可能只写了域名，这里统一取出 host 再比对 */

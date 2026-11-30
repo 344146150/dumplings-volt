@@ -170,8 +170,9 @@ fun Dashboard(viewModel: BottomNavViewModel = androidx.lifecycle.viewmodel.compo
     // 周期任务与开关对齐：开着排队、关着撤销
     context.scheduleUpdateCheck(userSettings.autoUpdateEnabled)
     if (!userSettings.autoUpdateEnabled) return@LaunchedEffect
+    // 每次冷启动都查一次；5 分钟是防抖下限，挡住进程被系统反复回收重建时的连续请求
     val lastCheck = userSettings.lastUpdateCheckTime ?: 0L
-    if (System.currentTimeMillis() - lastCheck < 12 * 60 * 60 * 1000L) return@LaunchedEffect
+    if (System.currentTimeMillis() - lastCheck < 5 * 60 * 1000L) return@LaunchedEffect
 
     when (val result = checkForUpdate()) {
       // 不再在这里弹 toast：新版本改由首页搜索框右侧的「更新」胶囊提示
