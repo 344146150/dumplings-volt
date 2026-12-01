@@ -7,6 +7,8 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -65,6 +67,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.scale
 import com.silviticas.dumplings.ui.style.softShadow
@@ -723,17 +726,19 @@ private fun ProviderPanel(
             }
         }
 
-        var rowIndex = -1
+        // 顶层账户与子账户分开计数：子账户不再占用顶层行的入场序号，
+        // 否则第一个账户挂 5 个子账户时，第二个顶层行要多等 200ms 才上浮
+        var topIndex = -1
         parents.forEach { parent ->
             val children = childrenByParent[parent.id].orEmpty()
             val parentId = parent.id
             val isExpanded = parentId != null && parentId in expandedParents
 
-            rowIndex++
-            if (rowIndex > 0) Hairline()
+            topIndex++
+            if (topIndex > 0) Hairline()
             AccountRow(
                 account = parent,
-                index = rowIndex,
+                index = topIndex,
                 childCount = children.size,
                 expanded = isExpanded,
                 onToggleExpand = if (children.isEmpty() || parentId == null) null else {
@@ -742,31 +747,74 @@ private fun ProviderPanel(
                 onClick = { onAccountClick(parent) }
             )
 
-            if (isExpanded && children.isNotEmpty()) {
-                val showAll = parentId in fullyShownParents
-                val visible = if (showAll) children else children.take(MAX_CHILDREN_VISIBLE)
-                visible.forEach { child ->
-                    rowIndex++
-                    Hairline()
-                    AccountRow(
-                        account = child,
-                        index = rowIndex,
-                        indent = 26.dp,
-                        compact = true,
-                        onClick = { onAccountClick(child) }
-                    )
-                }
-                if (!showAll && children.size > MAX_CHILDREN_VISIBLE) {
-                    rowIndex++
-                    Hairline()
-                    ShowMoreRow(remaining = children.size - MAX_CHILDREN_VISIBLE) {
-                        if (parentId != null) fullyShownParents.add(parentId)
-                    }
-                }
+            if (children.isNotEmpty()) {
+                ChildrenSection(
+                    children = children,
+                    expanded = isExpanded,
+                    showAll = parentId != null && parentId in fullyShownParents,
+                    onAccountClick = onAccountClick,
+                    onShowMore = { if (parentId != null) fullyShownParents.add(parentId) }
+                )
             }
         }
 
         Spacer(modifier = Modifier.height(8.dp))
+    }
+}
+
+/**
+ * 一个父账户名下的下游账户区：高度动画展开。
+ *
+ * 高度是按行高**算出来**的（不是测出来的），所以动画全程只有 1 个 Animatable，
+ * 下游账户行也不各自跑入场动画 —— 一次到位、180ms 线性收尾，不会逐条慢慢浮现。
+ * 收起时内容继续留在盒子里被裁掉，看起来是"缩回去"而不是"啪地消失"。
+ */
+@Composable
+private fun ChildrenSection(
+    children: List<AccountModel>,
+    expanded: Boolean,
+    showAll: Boolean,
+    onAccountClick: (AccountModel) -> Unit,
+    onShowMore: () -> Unit
+) {
+    val visible = if (showAll) children else children.take(MAX_CHILDREN_VISIBLE)
+    val hasMore = !showAll && children.size > MAX_CHILDREN_VISIBLE
+
+    val targetHeight = when {
+        !expanded -> 0.dp
+        else -> (visible.size * ChildRowHeightDp + if (hasMore) ShowMoreRowHeightDp else 0).dp
+    }
+
+    // 直接对高度补间：展开、收起、点「显示剩余 N 条」都是从当前值平滑过渡
+    val height by animateDpAsState(
+        targetValue = targetHeight,
+        animationSpec = tween(ChildrenAnimMillis, easing = LinearEasing),
+        label = "childrenHeight"
+    )
+
+    Box(
+        modifier = Modifier
+            .height(height)
+            .clipToBounds()
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            visible.forEach { child ->
+                Hairline()
+                AccountRow(
+                    account = child,
+                    index = 0,
+                    indent = 26.dp,
+                    compact = true,
+                    // 下游行不跑入场动画：整块由上面的高度动画带着出来
+                    animateIn = false,
+                    onClick = { onAccountClick(child) }
+                )
+            }
+            if (hasMore) {
+                Hairline()
+                ShowMoreRow(remaining = children.size - MAX_CHILDREN_VISIBLE, onClick = onShowMore)
+            }
+        }
     }
 }
 
@@ -794,12 +842,19 @@ private fun Hairline() {
 /** 一个父账号展开后最多先显示几条子账号，再多就折成一行提示 */
 private const val MAX_CHILDREN_VISIBLE = 6
 
+/** 下游账户行高（compact）与「显示剩余 N 条」行高：按行高直接算出展开高度，不做测量动画 */
+private const val ChildRowHeightDp = 56
+private const val ShowMoreRowHeightDp = 44
+
+/** 展开/收起时长：线性、快，和高度动画同一条曲线，箭头与内容同步 */
+private const val ChildrenAnimMillis = 180
+
 /** 展开箭头：半透明圆底 + 向下箭头，展开时转 180° */
 @Composable
 private fun ExpandChevron(expanded: Boolean, onClick: () -> Unit) {
     val rotation by animateFloatAsState(
         targetValue = if (expanded) 180f else 0f,
-        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
+        animationSpec = tween(ChildrenAnimMillis, easing = LinearEasing),
         label = "chevronRotation"
     )
     Box(
@@ -855,12 +910,14 @@ private fun AccountRow(
     compact: Boolean = false,
     childCount: Int = 0,
     expanded: Boolean = false,
+    animateIn: Boolean = true,
     onToggleExpand: (() -> Unit)? = null,
     onClick: () -> Unit
 ) {
     val appear = rememberRowAppear(
         key = account.id,
-        delayMillis = RowDelayBaseMillis + index * RowDelayStepMillis
+        delayMillis = RowDelayBaseMillis + index * RowDelayStepMillis,
+        enabled = animateIn
     )
     val title = account.title?.takeIf { it.isNotBlank() } ?: account.username.orEmpty()
     val secondary = account.username?.takeIf { it.isNotBlank() && it != title }
@@ -963,13 +1020,20 @@ private fun StrokePlus(size: Dp, color: Color, strokeWidth: Dp = 2.4.dp) {
 
 /**
  * 行级入场：首次组合后从 0→1，按序号带 delay，形成逐条上浮。
+ *
+ * [enabled] = false 时直接给 1f，不跑动画 —— 下游账户行由父级的高度动画带着出来，
+ * 不能再各跑一次 360ms + 递增延迟，否则展开一次要等将近 700ms。
  */
 @Composable
-private fun rememberRowAppear(key: Any?, delayMillis: Int): Float {
+private fun rememberRowAppear(key: Any?, delayMillis: Int, enabled: Boolean = true): Float {
     var shown by remember(key) { mutableStateOf(false) }
     LaunchedEffect(key) { shown = true }
     val value by animateFloatAsState(
-        targetValue = if (shown) 1f else 0f,
+        targetValue = when {
+            !enabled -> 1f
+            shown -> 1f
+            else -> 0f
+        },
         animationSpec = tween(
             durationMillis = 360,
             delayMillis = delayMillis,
