@@ -55,8 +55,14 @@ android {
         missingDimensionStrategy("buildTypes", "release")
     }
 
-    signingConfigs {
-        // 找不到本地密钥时退回 debug 签名，保证 clone 下来也能编译。
+    testOptions {
+        unitTests {
+            // 更新检查的单元测试会碰到 android.util.Log，让它返回默认值而不是抛 "not mocked"
+            isReturnDefaultValues = true
+        }
+    }
+
+    signingConfigs {        // 找不到本地密钥时退回 debug 签名，保证 clone 下来也能编译。
         if (hasReleaseSigning) {
             create("release") {
                 storeFile = file(releaseStoreFilePath)
@@ -136,6 +142,8 @@ dependencies {
     api(project(":common"))
     implementation("androidx.profileinstaller:profileinstaller:1.4.1")
     testImplementation("junit:junit:4.13.2")
+    // JVM 单测里替换 Android 的 org.json 桩实现，否则 JSONObject 全是空方法
+    testImplementation("org.json:json:20240303")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.6.1")
     androidTestImplementation("androidx.test:core-ktx:1.6.1")

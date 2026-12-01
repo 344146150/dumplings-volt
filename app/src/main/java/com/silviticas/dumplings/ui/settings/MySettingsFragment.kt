@@ -54,6 +54,7 @@ import com.silviticas.common.utils.isAutoFillServiceEnabled
 import com.silviticas.common.utils.setBiometricEnable
 import com.silviticas.common.utils.setBiometricLoginTimeoutEnable
 import com.silviticas.common.utils.setUserSettings
+import com.silviticas.common.utils.updateUserSettings
 import com.silviticas.dumplings.BuildConfig
 import com.silviticas.dumplings.MyApplication
 import com.silviticas.dumplings.R
@@ -420,31 +421,33 @@ fun MySettingCompose(
               onCheckedChange = {
                 val next = !userSettings.autoUpdateEnabled
                 coroutineScope.launch {
-                  context.setUserSettings(userSettings.copy(autoUpdateEnabled = next))
+                  // 原子读改写：与后台检查同时写设置时，不会把对方的字段覆盖回旧值
+                  context.updateUserSettings { it.copy(autoUpdateEnabled = next) }
                   // 开关一拨就生效：开着立刻排队，关着立刻撤销，不必等下次启动
                   context.scheduleUpdateCheck(next)
+                  if (!next) return@launch
+
+                  // 打开开关就立刻查一次，不必等 24 小时的周期任务或下次冷启动。
+                  // 结果只写进设置，「账号」页的胶囊会自己出现。
+                  if (BuildConfig.UPDATE_CHECK_URL.isBlank()) {
+                    context.showToast(R.string.auto_update_no_source)
+                    return@launch
+                  }
+                  when (val result = checkForUpdate()) {
+                    is UpdateResult.NewVersion -> {
+                      context.applyUpdateCheckResult(result)
+                      context.showToast("发现新版本 ${result.versionName}")
+                    }
+                    is UpdateResult.UpToDate -> {
+                      context.applyUpdateCheckResult(result)
+                      context.showToast(R.string.auto_update_up_to_date)
+                    }
+                    // 只是拨了个开关，网络失败不该被弹窗追着报错，安静跳过
+                    else -> Unit
+                  }
                 }
               }
             )
-          },
-          onClick = {
-            coroutineScope.launch {
-              val result = checkForUpdate()
-              when (result) {
-                is UpdateResult.NoSource -> context.showToast(R.string.auto_update_no_source)
-                is UpdateResult.UpToDate -> {
-                  context.applyUpdateCheckResult(result)
-                  context.showToast(R.string.auto_update_up_to_date)
-                }
-                is UpdateResult.NewVersion -> {
-                  // 手动检查也要写进 pending，这样回首页能直接看到「更新」胶囊
-                  context.applyUpdateCheckResult(result)
-                  context.showToast("发现新版本 ${result.versionName}")
-                }
-                is UpdateResult.Failed -> context.showToast("检查失败：${result.message}")
-              }
-              // 时间戳与 pending 都交给 applyUpdateCheckResult 统一写，避免两次 copy 互相覆盖
-            }
           }
         )
       }

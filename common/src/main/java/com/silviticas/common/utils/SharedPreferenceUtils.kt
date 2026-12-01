@@ -106,20 +106,21 @@ suspend fun Context.setOverrideAutoBackup(overrideAutoBackup: Boolean) {
     }
 }
 
-/**
- * 记下"刚刚提示过更新"。用户忽略之后，要过 24 小时才会再提示一次，
- * 这期间即使后台又查到了同一个新版本也不再打扰。
- */
-suspend fun Context.markUpdatePrompted() {
-    getUserSettingsDataStore().updateData {
-        it.copy(lastUpdatePromptTime = System.currentTimeMillis())
-    }
-}
-
 suspend fun Context.setUserSettings(userSettings: UserSettings) {
     getUserSettingsDataStore().updateData {
         userSettings
     }
+}
+
+/**
+ * 原子的读-改-写。
+ *
+ * [setUserSettings] 是整份覆盖：调用方手里那份快照可能是几秒前读的，
+ * 期间用户拨过的开关会被悄悄改回去。凡是要改一两个字段、又不该动别的字段，
+ * 都用这个，把变换交给 DataStore 在同一个事务里执行。
+ */
+suspend fun Context.updateUserSettings(transform: (UserSettings) -> UserSettings) {
+    getUserSettingsDataStore().updateData { current -> transform(current) }
 }
 
 suspend fun Context.clearBackupKey() {

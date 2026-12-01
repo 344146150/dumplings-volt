@@ -159,20 +159,28 @@ fun Dashboard(viewModel: BottomNavViewModel = hiltViewModel()) {
     }
   }
 
-  // 自动更新：只在本次进程里查一次，最短间隔 12 小时，避免每次回到前台都发请求
+  // 自动更新：每个进程查一次，5 分钟防抖，挡住进程被系统反复回收重建时的连续请求
   var updateChecked by rememberSaveable { mutableStateOf(false) }
   LaunchedEffect(Unit) {
     if (updateChecked) return@LaunchedEffect
     updateChecked = true
+
+    // 这里必须直接读 DataStore，不能用 LocalUserSettings.current：
+    // 组合里的初值是 UserSettings()（autoUpdateEnabled = false），DataStore 的首次发射
+    // 要等磁盘读完才到，而 LaunchedEffect(Unit) 只跑一次。用快照的后果是——
+    // 每次冷启动都把周期任务取消掉、并且永远进不了下面的检查分支，
+    // 自动更新看起来开着，实际一次都不会跑。
+    val settings = context.getUserSettings()
+
     // 周期任务与开关对齐：开着排队、关着撤销
-    context.scheduleUpdateCheck(userSettings.autoUpdateEnabled)
-    if (!userSettings.autoUpdateEnabled) return@LaunchedEffect
-    // 每次冷启动都查一次；5 分钟是防抖下限，挡住进程被系统反复回收重建时的连续请求
-    val lastCheck = userSettings.lastUpdateCheckTime ?: 0L
+    context.scheduleUpdateCheck(settings.autoUpdateEnabled)
+    if (!settings.autoUpdateEnabled) return@LaunchedEffect
+
+    val lastCheck = settings.lastUpdateCheckTime ?: 0L
     if (System.currentTimeMillis() - lastCheck < 5 * 60 * 1000L) return@LaunchedEffect
 
     when (val result = checkForUpdate()) {
-      // 不再在这里弹 toast：新版本改由首页搜索框右侧的「更新」胶囊提示
+      // 不再在这里弹 toast：新版本改由「账号」页搜索框右侧的「更新」胶囊提示
       is UpdateResult.NewVersion, is UpdateResult.UpToDate -> {
         context.applyUpdateCheckResult(result)
       }

@@ -25,8 +25,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.silviticas.common.utils.getUserSettings
-import com.silviticas.common.utils.markUpdatePrompted
-import com.silviticas.dumplings.ui.settings.UPDATE_PROMPT_INTERVAL_MS
 import com.silviticas.dumplings.ui.home.components.PendingUpdate
 import com.silviticas.dumplings.ui.home.components.GroupedAccountList
 import com.silviticas.dumplings.ui.home.components.SearchBar
@@ -63,25 +61,24 @@ fun Homepage(
     val context = androidx.compose.ui.platform.LocalContext.current
 
     // 待提示的新版本：只读设置里已缓存的结果，不在这里发网络请求。
-    // 首页只在 PIN 通过后才会被组合，所以"进入首页"本身就等于"已通过验证"。
+    // 胶囊挂在「账号」页（路由 default）的搜索框右侧——搜索框在哪，它就在哪。
+    // 用设置流作为 key 而不是只读一次：后台刚查到新版本时，如果人正停在这一页，
+    // 胶囊要自己冒出来，不能等退出重进。
     var pendingUpdate by remember { mutableStateOf<PendingUpdate?>(null) }
     var showUpdateDialog by remember { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) {
-        val settings = context.getUserSettings()
-        val code = settings.pendingUpdateCode ?: return@LaunchedEffect
-        // 已经被更新过的旧 pending 不要弹
+    LaunchedEffect(
+        userSettings.pendingUpdateCode,
+        userSettings.pendingUpdateVersion,
+        userSettings.pendingUpdateUrl
+    ) {
+        val code = userSettings.pendingUpdateCode ?: return@LaunchedEffect
+        // 已经装上新版的老 pending 不该再提示
         if (code <= com.silviticas.dumplings.BuildConfig.VERSION_CODE) return@LaunchedEffect
-        // 忽略之后 24 小时内不再打扰；24 小时后后台若又查到新版本，会再弹一次
-        val lastPrompt = settings.lastUpdatePromptTime ?: 0L
-        if (System.currentTimeMillis() - lastPrompt < UPDATE_PROMPT_INTERVAL_MS) {
-            return@LaunchedEffect
-        }
-        context.markUpdatePrompted()
         pendingUpdate = PendingUpdate(
             versionCode = code,
-            versionName = settings.pendingUpdateVersion.orEmpty(),
-            downloadUrl = settings.pendingUpdateUrl
+            versionName = userSettings.pendingUpdateVersion.orEmpty(),
+            downloadUrl = userSettings.pendingUpdateUrl
         )
     }
 
@@ -116,9 +113,9 @@ fun Homepage(
         pendingUpdate?.let { pending ->
             if (showUpdateDialog) {
                 UpdateDialog(pending = pending) {
-                    // 关掉弹窗后胶囊原路收回，搜索框恢复原宽
+                    // 只关弹窗，胶囊留着：「有新版本」这个事实不会因为点了「稍后」而消失，
+                    // 想再看得见它、再点一次就行
                     showUpdateDialog = false
-                    pendingUpdate = null
                 }
             }
         }

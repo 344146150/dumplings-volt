@@ -42,7 +42,7 @@ val UpdateCapsuleHeight: Dp = 44.dp
  * 已检测到、尚未告知用户的新版本。
  *
  * 由 [com.silviticas.dumplings.ui.settings.applyUpdateCheckResult] 写进设置，
- * 首页在 PIN 通过后读取——不在这里发起任何网络请求。
+ * 「账号」页组合时读取——不在这里发起任何网络请求。
  */
 data class PendingUpdate(
     val versionCode: Int,
