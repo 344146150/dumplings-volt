@@ -52,6 +52,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -62,6 +63,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.silviticas.common.data.AccountModel
 import com.silviticas.dumplings.R
 import com.silviticas.dumplings.ui.style.Palette
+import com.silviticas.dumplings.ui.style.dragReorder
+import com.silviticas.dumplings.ui.style.rememberDragReorderState
 import com.silviticas.dumplings.ui.style.softShadow
 
 /* ───────────── 尺寸 ───────────── */
@@ -161,7 +164,8 @@ fun LinkageScreen(
                             byCategory = byCategory,
                             childrenOf = childrenOf,
                             onSelect = { selectedKey = it },
-                            onOpenAccount = onOpenAccount
+                            onOpenAccount = onOpenAccount,
+                            onReorder = { ordered -> viewModel.applySortOrder(ordered) }
                         )
                     } else {
                         CategoryView(
@@ -169,7 +173,8 @@ fun LinkageScreen(
                             accounts = byCategory[selected.key].orEmpty(),
                             childrenOf = childrenOf,
                             onOpenAccount = onOpenAccount,
-                            onAddAccount = { onAddAccount(selected) }
+                            onAddAccount = { onAddAccount(selected) },
+                            onReorder = { ordered -> viewModel.applySortOrder(ordered) }
                         )
                     }
                 }
@@ -208,7 +213,7 @@ private fun CategoryRail(
             iconRes = R.drawable.ic_cat_all,
             label = "全部",
             selected = selected == null,
-            enabled = counts.values.sum() > 0,
+            dimmed = counts.values.sum() == 0,
             onClick = { onSelect(null) }
         )
         AccountCategory.entries.forEach { category ->
@@ -217,7 +222,10 @@ private fun CategoryRail(
                 iconRes = category.icon,
                 label = category.short,
                 selected = selected == category,
-                enabled = (counts[category] ?: 0) > 0,
+                // 空分类也要能点进去：进去就是那个分类的添加入口。
+                // 以前这里按「有没有账户」置灰禁点，结果只加了 API 账户的人，
+                // WiFi 和支付两个钮永远点不动，也就永远没法往里面加第一条。
+                dimmed = (counts[category] ?: 0) == 0,
                 onClick = { onSelect(category.key) }
             )
         }
@@ -230,10 +238,11 @@ private fun RailDisc(
     iconRes: Int,
     label: String,
     selected: Boolean,
-    enabled: Boolean,
+    dimmed: Boolean,
     onClick: () -> Unit
 ) {
-    val tone = if (enabled) accent else accent.copy(alpha = 0.35f)
+    // dimmed 只是视觉上的弱化，不代表不能点：空分类点进去是添加入口
+    val tone = accent.copy(alpha = if (dimmed) 0.45f else 1f)
     Box(
         modifier = Modifier
             .size(DiscSize)
@@ -244,7 +253,7 @@ private fun RailDisc(
                 color = if (selected) Color.White else tone.copy(alpha = 0.18f),
                 shape = CircleShape
             )
-            .clickable(enabled = enabled, onClick = onClick)
+            .clickable(onClick = onClick)
             .testTag("rail_$label"),
         contentAlignment = Alignment.Center
     ) {
@@ -309,7 +318,8 @@ private fun ColumnScope.AllView(
     byCategory: Map<String, List<AccountModel>>,
     childrenOf: Map<Long, List<AccountModel>>,
     onSelect: (String) -> Unit,
-    onOpenAccount: (Long) -> Unit
+    onOpenAccount: (Long) -> Unit,
+    onReorder: (List<AccountModel>) -> Unit
 ) {
     val total = counts.values.sum()
     CardHead(
@@ -329,23 +339,41 @@ private fun ColumnScope.AllView(
                 val parent = acc.parentId
                 parent == null || parent !in idsInList
             }
-            .sortedBy { it.displayName() }
+            .sortedWith(compareBy({ it.sortOrder }, { it.displayName() }))
+
+        val dragState = rememberDragReorderState { from, to ->
+            val next = rows.toMutableList()
+            if (from in next.indices && to in next.indices) {
+                next.add(to, next.removeAt(from))
+                onReorder(next)
+            }
+        }
+        dragState.presetSlot(with(LocalDensity.current) { RowHeight.toPx() })
 
         SectionHeader(
             category = category,
             count = (counts[category] ?: 0),
             onClick = { onSelect(category.key) }
         )
-        rows.forEach { account ->
+        rows.forEachIndexed { index, account ->
             val kids = account.id?.let { childrenOf[it] }.orEmpty()
-            AccountRow(
-                account = account,
-                accent = category.accent,
-                childCount = kids.size,
-                children = kids,
-                showChildren = false,
-                onOpenAccount = onOpenAccount
-            )
+            Box(
+                modifier = Modifier.dragReorder(
+                    state = dragState,
+                    index = index,
+                    count = rows.size,
+                    shape = RoundedCornerShape(14.dp)
+                )
+            ) {
+                AccountRow(
+                    account = account,
+                    accent = category.accent,
+                    childCount = kids.size,
+                    children = kids,
+                    showChildren = false,
+                    onOpenAccount = onOpenAccount
+                )
+            }
         }
     }
 
@@ -360,7 +388,8 @@ private fun ColumnScope.CategoryView(
     accounts: List<AccountModel>,
     childrenOf: Map<Long, List<AccountModel>>,
     onOpenAccount: (Long) -> Unit,
-    onAddAccount: () -> Unit
+    onAddAccount: () -> Unit,
+    onReorder: (List<AccountModel>) -> Unit
 ) {
     CardHead(
         accent = category.accent,
@@ -375,29 +404,61 @@ private fun ColumnScope.CategoryView(
             val parent = acc.parentId
             parent == null || parent !in idsInList
         }
-        .sortedBy { it.displayName() }
+        .sortedWith(compareBy({ it.sortOrder }, { it.displayName() }))
 
     val byGroup = topLevel.groupBy { groupOf(it.tags) }
     sortGroups(category, byGroup.keys).forEach { group ->
+        val rows = byGroup[group].orEmpty()
+        // 分组之间不互相拖：位次只在同一组内交换，组本身由标签决定
+        val dragState = rememberDragReorderState { from, to ->
+            val list = rows.toMutableList()
+            if (from in list.indices && to in list.indices) {
+                list.add(to, list.removeAt(from))
+                onReorder(list)
+            }
+        }
+        dragState.presetSlot(with(LocalDensity.current) { RowHeight.toPx() })
+
         GroupHeader(
             accent = category.accent,
             title = group,
-            count = byGroup[group].orEmpty().size
+            count = rows.size
         )
-        byGroup[group].orEmpty().forEach { account ->
+        rows.forEachIndexed { index, account ->
             val kids = account.id?.let { childrenOf[it] }.orEmpty()
-            AccountRow(
-                account = account,
-                accent = category.accent,
-                childCount = kids.size,
-                children = kids,
-                showChildren = true,
-                onOpenAccount = onOpenAccount
-            )
+            Box(
+                modifier = Modifier.dragReorder(
+                    state = dragState,
+                    index = index,
+                    count = rows.size,
+                    shape = RoundedCornerShape(14.dp)
+                )
+            ) {
+                AccountRow(
+                    account = account,
+                    accent = category.accent,
+                    childCount = kids.size,
+                    children = kids,
+                    showChildren = true,
+                    onOpenAccount = onOpenAccount
+                )
+            }
         }
     }
 
     Spacer(modifier = Modifier.height(4.dp))
+
+    // 空分类也要有反馈：从「全部」点进来一个还没账户的分类时，不能只剩一个按钮
+    if (accounts.isEmpty()) {
+        Text(
+            text = "这个分类还没有账户",
+            fontSize = 12.5.sp,
+            color = Palette.TextTertiary,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 18.dp, vertical = 10.dp)
+        )
+    }
 
     // 底部入口：三个分类各有自己的添加页，点进去分类就定了
     Box(

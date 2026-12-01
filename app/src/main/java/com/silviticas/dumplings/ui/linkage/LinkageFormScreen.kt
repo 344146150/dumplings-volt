@@ -68,6 +68,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import kotlinx.coroutines.delay
 import com.silviticas.common.data.AccountModel
 import com.silviticas.dumplings.ui.detail.DetailViewModel
 import com.silviticas.dumplings.ui.detail.components.DeleteConfirmation

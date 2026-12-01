@@ -41,6 +41,20 @@ class InterconnectViewModel @Inject constructor(
     }
 
     /**
+     * 拖拽排序后把一组账户的新位次写回库里。
+     *
+     * 只写 sort_order，其余字段不动；[items] 的顺序就是新的显示顺序。
+     */
+    fun applySortOrder(items: List<AccountModel>) {
+        viewModelScope.launch {
+            val dao = appDb.getDao()
+            items.forEachIndexed { index, account ->
+                account.id?.let { dao.updateSortOrder(it, index) }
+            }
+        }
+    }
+
+    /**
      * 把选中的已有账户挂到某个站点下。
      *
      * 只改 provider 一个字段，账号、密码、TOTP、标签全部原样保留——

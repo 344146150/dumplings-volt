@@ -141,7 +141,10 @@ fun Homepage(
             accounts = listOfAccountsLiveData.orEmpty(),
             onClick = {
                 onOpenAccountDetail(it.id)
-            }
+            },
+            onDelete = { account -> mViewModel.deleteAccount(account) },
+            onUndoDelete = { mViewModel.undoDelete() },
+            onReorder = { ordered -> mViewModel.applyListOrder(ordered) }
         )
     }
     }

@@ -70,6 +70,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import kotlinx.coroutines.delay
 import com.silviticas.common.data.AccountModel
 import com.silviticas.dumplings.R
 import com.silviticas.dumplings.ui.commonComponents.copyToClipboard
@@ -120,7 +121,13 @@ fun AccountFormScreen(
     val cat = AccountCategory.byKey(model.category)
 
     LaunchedEffect(id, provider) { viewModel.loadAccount(id, provider) }
-    LaunchedEffect(model.id) { viewModel.loadAnchorAccounts(model.id) }
+    // 上游候选只用于「衍生账号」展开后的列表，晚 120ms 再查：
+    // 和主账户同时查会让页面首帧多等一次加数据库（SQLCipher 解密查询），
+    // 那一下正好落在进场动画上，看起来就是"卡"。
+    LaunchedEffect(model.id) {
+        delay(120)
+        viewModel.loadAnchorAccounts(model.id)
+    }
 
     val accent = cat?.accent ?: NeutralAccent
     val update: (AccountModel) -> Unit = { viewModel.setAccountModel(it) }

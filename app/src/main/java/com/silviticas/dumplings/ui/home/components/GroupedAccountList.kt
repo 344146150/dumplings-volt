@@ -1,44 +1,71 @@
 package com.silviticas.dumplings.ui.home.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.silviticas.common.data.AccountModel
 import com.silviticas.dumplings.ui.style.Palette
+import com.silviticas.dumplings.ui.style.dragReorder
+import com.silviticas.dumplings.ui.style.rememberDragReorderState
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /**
  * 标签色板：莫兰迪（低饱和、灰调），固定 5 个。
@@ -58,8 +85,13 @@ private fun morandiOf(tag: String): Color =
     MorandiTones[(tag.hashCode() and 0x7FFFFFFF) % MorandiTones.size]
 
 /** 右侧索引的字母表：A–Z 加一个收容站 # */
-private val IndexLetters: List<String> =
-    ('A'..'Z').map { it.toString() } + "#"
+private val IndexLetters: List<String> = ('A'..'Z').map { it.toString() } + "#"
+
+/** 左滑删除时露出的底色 */
+private val SwipeDeleteRed = Color(0xFFE5484D)
+
+/** 撤销条停留时长 */
+private const val UndoWindowMillis = 5000L
 
 private data class Section(val letter: String, val accounts: List<AccountModel>)
 
@@ -67,7 +99,20 @@ private fun buildSections(accounts: List<AccountModel>): List<Section> {
     val grouped = accounts.groupBy { sectionOf(it) }
     return grouped.keys
         .sortedWith(compareBy({ if (it == "#") 1 else 0 }, { it }))
-        .map { Section(it, grouped.getValue(it).sortedWith { a, b -> nameCompare(a, b) }) }}
+        .map { letter ->
+            Section(
+                letter,
+                // 手动位次优先，同位次按名称——没拖过时等价于原来的纯名称排序。
+                // 用的是 list_order（账号页专用），互联页那列 sort_order 不影响这里
+                grouped.getValue(letter).sortedWith(
+                    compareBy(
+                        { it.listOrder },
+                        { AccountSorting.displayNameOf(it.title, it.username) }
+                    )
+                )
+            )
+        }
+}
 
 /**
  * 分组依据：账户名称（标题优先、其次账号）的首字母。
@@ -79,84 +124,125 @@ private fun buildSections(accounts: List<AccountModel>): List<Section> {
 private fun sectionOf(account: AccountModel): String =
     AccountSorting.sectionOf(AccountSorting.displayNameOf(account.title, account.username))
 
-/** 组内按名称拼音序排（中文按拼音、英文按字母），与分组依据保持一致 */
-private fun nameCompare(a: AccountModel, b: AccountModel): Int =
-    AccountSorting.compareByName(
-        AccountSorting.displayNameOf(a.title, a.username),
-        AccountSorting.displayNameOf(b.title, b.username)
-    )
-
 /**
  * 「全部」页的账号列表：按账户名称首字母分组（中文按拼音），右侧一列字母胶囊做定位。
  *
- * 下游账户（parent_id 非空）**也在这个列表里**，只是卡片右侧挂一个绿色「绑」圆点，
- * 表示它挂在别的账户下面就；查询层不再按 parent_id 过滤。
- * [onClick] 由调用方决定跳转，这里不直接依赖导航。
+ * 一张卡片上挂了三种手势：
+ * - 单击进详情
+ * - 长按后上下拖：组内改顺序。拖不出本组——字母是由名称决定的，跨组移动没有意义
+ * - 左右滑：露出红色删除区，滑过一半宽度松手就删，没滑够弹回去
+ *
+ * 删除时先播 220ms 的收起动画再真删，下面几张卡是"补上来"而不是"跳上来"；
+ * 删完底部浮出 5 秒撤销条，撤销会把账户连同它名下的下游账户放回原位次。
  */
 @Composable
 fun GroupedAccountList(
     accounts: List<AccountModel>,
     modifier: Modifier = Modifier,
-    onClick: (AccountModel) -> Unit
+    onClick: (AccountModel) -> Unit,
+    onDelete: (AccountModel) -> Unit = {},
+    onUndoDelete: () -> Unit = {},
+    onReorder: (List<AccountModel>) -> Unit = { }
 ) {
     val sections = remember(accounts) { buildSections(accounts) }
-    // 返回必须回到原位：rememberSaveable 持有 firstVisibleItemIndex/offset，
-    // 普通 remember 会在页面销毁重建时丢失
-    val listState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
+    val scrollState = rememberScrollState()
     val scope = rememberCoroutineScope()
+    // 字母 → 分组标题在内容里的纵向位置（px），用于右侧索引跳转
+    val sectionOffsets = remember { mutableStateMapOf<String, Float>() }
 
-    // 字母 → LazyColumn 的 item 下标（每个分组一个 header）
-    val letterIndex = remember(sections) {
-        buildMap {
-            var cursor = 0
-            sections.forEach { section ->
-                put(section.letter, cursor)
-                cursor += 1 + section.accounts.size
-            }
+    // 正在播退场动画的那一条：先视觉上收掉，动画结束再真删
+    var exitingId by remember { mutableStateOf<Long?>(null) }
+    var pendingUndo by remember { mutableStateOf<AccountModel?>(null) }
+
+    LaunchedEffect(pendingUndo) {
+        if (pendingUndo != null) {
+            delay(UndoWindowMillis)
+            pendingUndo = null
         }
     }
 
     Box(modifier = modifier.fillMaxSize()) {
-        LazyColumn(
-            state = listState,
+        Column(
             modifier = Modifier
                 .fillMaxSize()
-                // 右边留出 18dp 给字母条，整体往左让一点，视觉上才不歪
-                .padding(start = 14.dp, end = 26.dp),
-            contentPadding = PaddingValues(top = 10.dp, bottom = 96.dp),
+                // 右边留出 26dp 给字母条，整体往左让一点，视觉上才不歪
+                .padding(start = 14.dp, end = 26.dp)
+                .verticalScroll(scrollState)
+                .padding(top = 10.dp, bottom = 110.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             sections.forEach { section ->
-                item(key = "header-${section.letter}") {
-                    Text(
-                        text = section.letter,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Palette.TextTertiary,
-                        modifier = Modifier
-                            .padding(start = 6.dp, top = 6.dp)
-                            .testTag("section_${section.letter}")
-                    )
-                }
-                items(section.accounts, key = { "acc-${it.id}" }) { account ->
-                    AccountCard(
-                        account = account,
-                        onOpenAccount = onClick
-                    )
-                }
-            }
-            // 底部计数：只算「全部」里的普通账户，平台账户和隐私账户不在其中
-            item(key = "footer-count") {
                 Text(
-                    text = "共 ${accounts.size} 个账户",
-                    fontSize = 11.5.sp,
+                    text = section.letter,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
                     color = Palette.TextTertiary,
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 14.dp, bottom = 4.dp),
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                        .padding(start = 6.dp, top = 6.dp)
+                        .testTag("section_${section.letter}")
+                        .onGloballyPositioned { coords ->
+                            sectionOffsets[section.letter] = coords.positionInParent().y
+                        }
                 )
+
+                // 每个分组一个拖拽状态：位次只在组内交换
+                val dragState = rememberDragReorderState { from, to ->
+                    val list = section.accounts.toMutableList()
+                    if (from in list.indices && to in list.indices) {
+                        list.add(to, list.removeAt(from))
+                        onReorder(list)
+                    }
+                }
+
+                section.accounts.forEachIndexed { index, account ->
+                    val exiting = exitingId != null && exitingId == account.id
+
+                    // 退场动画播完才真删，否则下面几张卡会瞬间弹上去
+                    if (exiting) {
+                        LaunchedEffect(account.id) {
+                            delay(240)
+                            onDelete(account)
+                            pendingUndo = account
+                            exitingId = null
+                        }
+                    }
+
+                    AnimatedVisibility(
+                        visible = !exiting,
+                        // 不做入场动画：几百张卡同时各跑一个 fadeIn，进页面那一下就被这些动画吃掉帧了
+                        exit = shrinkVertically(
+                            animationSpec = tween(durationMillis = 220),
+                            shrinkTowards = Alignment.Top
+                        ) + fadeOut(tween(160))
+                    ) {
+                        Box(
+                            modifier = Modifier.dragReorder(
+                                state = dragState,
+                                index = index,
+                                count = section.accounts.size,
+                                shape = RoundedCornerShape(16.dp)
+                            )
+                        ) {
+                            SwipeToDeleteCard(
+                                onSwipedOut = { if (exitingId == null) exitingId = account.id }
+                            ) {
+                                AccountCard(account = account, onOpenAccount = onClick)
+                            }
+                        }
+                    }
+                }
             }
+
+            // 底部计数：只算「全部」里的普通账户，平台账户和隐私账户不在其中
+            Text(
+                text = "共 ${accounts.size} 个账户",
+                fontSize = 11.5.sp,
+                color = Palette.TextTertiary,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 14.dp, bottom = 4.dp),
+                textAlign = TextAlign.Center
+            )
         }
 
         LetterRail(
@@ -164,20 +250,175 @@ fun GroupedAccountList(
                 .align(Alignment.CenterEnd)
                 .padding(end = 4.dp),
             letters = IndexLetters,
-            available = letterIndex.keys,
+            available = sections.map { it.letter }.toSet(),
             onPick = { letter ->
-                letterIndex[letter]?.let { index ->
-                    scope.launch { listState.animateScrollToItem(index) }
+                sectionOffsets[letter]?.let { y ->
+                    scope.launch { scrollState.animateScrollTo(y.roundToInt()) }
                 }
             }
         )
+
+        AnimatedVisibility(
+            visible = pendingUndo != null,
+            // 底部要让开 Dock（70dp 胶囊 + 26dp 外边距），否则撤销条会被压在 Dock 底下
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(start = 16.dp, end = 16.dp, bottom = 104.dp),
+            enter = fadeIn(tween(160)) + slideInVertically { it / 2 },
+            exit = fadeOut(tween(160)) + slideOutVertically { it / 2 }
+        ) {
+            UndoBar(
+                title = pendingUndo?.let { displayNameOf(it) }.orEmpty(),
+                onUndo = {
+                    pendingUndo = null
+                    onUndoDelete()
+                }
+            )
+        }
     }
 }
 
+private fun displayNameOf(account: AccountModel): String =
+    account.title?.takeIf { it.isNotBlank() }
+        ?: account.username.orEmpty().ifBlank { "该账户" }
+
+/* ───────────── 左滑删除 ───────────── */
+
 /**
- * 右侧字母条：整列包在一个窄的灰色胶囊里，宽度按文字撑开，不抢视线。
- * 按住上下滑动可以连续定位，点一下也能跳。
+ * 左滑露出删除区。
+ *
+ * 只在横向位移真正发生时才接管手势，所以不影响纵向滚动；滑过一半宽度松手即删，
+ * 没过半就弹回原位。卡片本体跟着手指走，底下的红块随之显形。
  */
+@Composable
+private fun SwipeToDeleteCard(
+    onSwipedOut: () -> Unit,
+    content: @Composable () -> Unit
+) {
+    var widthPx by remember { mutableFloatStateOf(0f) }
+    val offsetX = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    val threshold = 0.5f
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .onSizeChanged { widthPx = it.width.toFloat() }
+    ) {
+        // 底下的删除区：红底 + 右侧一个垃圾桶，随滑动进度淡入
+        val progress = if (widthPx > 0f) (abs(offsetX.value) / widthPx).coerceIn(0f, 1f) else 0f
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .clip(RoundedCornerShape(16.dp))
+                .background(SwipeDeleteRed.copy(alpha = 0.12f + 0.88f * progress)),
+            contentAlignment = Alignment.CenterEnd
+        ) {
+            Row(
+                modifier = Modifier.padding(end = 20.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Delete,
+                    contentDescription = "删除",
+                    tint = Color.White.copy(alpha = progress),
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = "删除",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color.White.copy(alpha = progress)
+                )
+            }
+        }
+
+        Box(
+            modifier = Modifier
+                .offset { IntOffset(offsetX.value.roundToInt(), 0) }
+                .pointerInput(widthPx) {
+                    detectHorizontalDragGestures(
+                        onHorizontalDrag = { change, dragAmount ->
+                            change.consume()
+                            scope.launch {
+                                offsetX.snapTo(
+                                    (offsetX.value + dragAmount)
+                                        .coerceIn(-widthPx, 0f)
+                                )
+                            }
+                        },
+                        onDragEnd = {
+                            if (widthPx > 0f && abs(offsetX.value) > widthPx * threshold) {
+                                scope.launch {
+                                    // 滑出去之后保持在外侧：这一条马上会被移出组合，
+                                    // 撤销回来是新的实例，offset 自然从 0 开始
+                                    offsetX.animateTo(-widthPx, tween(180))
+                                    onSwipedOut()
+                                }
+                            } else {
+                                scope.launch {
+                                    offsetX.animateTo(
+                                        targetValue = 0f,
+                                        animationSpec = spring(
+                                            dampingRatio = 0.62f,
+                                            stiffness = 460f
+                                        )
+                                    )
+                                }
+                            }
+                        },
+                        onDragCancel = {
+                            scope.launch { offsetX.animateTo(0f, tween(160)) }
+                        }
+                    )
+                }
+        ) {
+            content()
+        }
+    }
+}
+
+/* ───────────── 撤销条 ───────────── */
+
+@Composable
+private fun UndoBar(title: String, onUndo: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color(0xF217191F))
+            .padding(start = 16.dp, end = 6.dp, top = 10.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = "已删除「$title」",
+            fontSize = 13.sp,
+            color = Color.White.copy(alpha = 0.92f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(10.dp))
+                .clickable(onClick = onUndo)
+                .padding(horizontal = 12.dp, vertical = 7.dp)
+                .testTag("undo_delete"),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "撤销",
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFF7FB2FF)
+            )
+        }
+    }
+}
+
+/* ───────────── 右侧字母条 ───────────── */
+
 @Composable
 private fun LetterRail(
     letters: List<String>,
@@ -229,12 +470,13 @@ private fun LetterRail(
     }
 }
 
+/* ───────────── 账号卡 ───────────── */
+
 /**
  * 一张账号卡：标题 / 账号 / 标签，右侧一个「绑」标识。
  *
  * 标识只给**下游账户**（parent_id 非空）——它自己挂在别人下面。
- * 上游账户（isAnchor）不挂标识：上游本来就是列表里的普通账户，
- * 「谁能被别人挂靠」这件事在主页的编辑页里看得到，不必挤在卡片上。
+ * 上游账户（isAnchor）不挂标识：上游本来就是列表里的普通账户。
  */
 @Composable
 private fun AccountCard(
@@ -282,9 +524,7 @@ private fun AccountCard(
                 if (tags.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(7.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        tags.take(3).forEach { tag ->
-                            TagChip(tag)
-                        }
+                        tags.take(3).forEach { tag -> TagChip(tag) }
                     }
                 }
             }
@@ -298,12 +538,7 @@ private fun AccountCard(
     }
 }
 
-/**
- * 「绑」徽标：下游账户专用，绿色圆形。
- *
- * 做成圆形而不是方块，是因为它落在卡片右侧、旁边没有别的元素，
- * 圆形在这种位置比圆角方块更像一个状态点。
- */
+/** 「绑」徽标：下游账户专用，绿色圆形。 */
 @Composable
 private fun BoundBadge() {
     Box(
@@ -323,7 +558,8 @@ private fun BoundBadge() {
 }
 
 @Composable
-private fun TagChip(tag: String) {    Box(
+private fun TagChip(tag: String) {
+    Box(
         modifier = Modifier
             .clip(RoundedCornerShape(999.dp))
             .background(morandiOf(tag).copy(alpha = 0.22f))

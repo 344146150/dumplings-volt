@@ -71,6 +71,8 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.scale
 import com.silviticas.dumplings.ui.style.softShadow
+import com.silviticas.dumplings.ui.style.dragReorder
+import com.silviticas.dumplings.ui.style.rememberDragReorderState
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -78,6 +80,7 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.Image
 import androidx.compose.ui.res.painterResource
@@ -99,6 +102,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.silviticas.common.data.AccountModel
 import com.silviticas.common.data.CustomSite
 import com.silviticas.common.utils.setCustomSites
+import com.silviticas.common.utils.updateUserSettings
 import com.silviticas.dumplings.R
 import com.silviticas.dumplings.ui.nav.LocalUserSettings
 import com.silviticas.dumplings.ui.style.Provider
@@ -208,9 +212,17 @@ fun InterconnectScreen(
     }
     // 内置平台按 Providers 固定顺序，自建站点按创建时间追加在后面。
     // 自建站点即使一个账号都没绑也留在 rail 里，否则刚建完找不到入口。
-    val railItems = remember(grouped, sites) {
-        Providers.all.filter { grouped.containsKey(it.key) }.map { it.toDisplay() } +
+    // 用户拖过一次之后，顺序以 providerOrder 为准，新出现的 key 追加到末尾。
+    val providerOrder = userSettings.providerOrder
+    val railItems = remember(grouped, sites, providerOrder) {
+        val base = Providers.all.filter { grouped.containsKey(it.key) }.map { it.toDisplay() } +
             sites.sortedBy { it.createdAt }.map { it.toDisplay() }
+        if (providerOrder.isEmpty()) {
+            base
+        } else {
+            val rank = providerOrder.withIndex().associate { it.value to it.index }
+            base.sortedBy { rank[it.key] ?: Int.MAX_VALUE }
+        }
     }
 
     // 页面底色 + 内容
@@ -245,6 +257,15 @@ fun InterconnectScreen(
                         // 只有自建站点能长按管理；内置平台的 key 是写死的，改名没意义
                         onLongPress = { item ->
                             if (item.isCustom) actionSiteKey = item.key
+                        },
+                        onMove = { from, to ->
+                            val keys = railItems.map { it.key }.toMutableList()
+                            if (from in keys.indices && to in keys.indices) {
+                                keys.add(to, keys.removeAt(from))
+                                scope.launch {
+                                    context.updateUserSettings { it.copy(providerOrder = keys) }
+                                }
+                            }
                         }
                     )
 
@@ -294,7 +315,11 @@ fun InterconnectScreen(
                                             bindSite = it
                                         }
                                     }
-                                } else null
+                                } else null,
+                                // 下游账户拖拽排序：位次直接写回 sort_order
+                                onReorderChildren = { ordered ->
+                                    viewModel.applySortOrder(ordered)
+                                }
                             )
                         }
                     }
@@ -477,8 +502,14 @@ private fun ProviderRail(
     providers: List<ProviderDisplay>,
     selectedKey: String?,
     onSelect: (String) -> Unit,
-    onLongPress: (ProviderDisplay) -> Unit = {}
+    onLongPress: (ProviderDisplay) -> Unit = {},
+    onMove: (Int, Int) -> Unit = { _, _ -> }
 ) {
+    val dragState = rememberDragReorderState(onMove)
+    // 一格 = 图标 + 间距；等比等距，所以直接预设槽高，不用去量
+    val slotPx = with(LocalDensity.current) { (NodeSize + 11.dp).toPx() }
+    dragState.presetSlot(slotPx)
+
     Column(
         modifier = Modifier
             .width(RailWidth)
@@ -497,13 +528,23 @@ private fun ProviderRail(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(11.dp)
     ) {
-        providers.forEach { provider ->
-            ProviderNode(
-                provider = provider,
-                selected = selectedKey == provider.key,
-                onClick = { onSelect(provider.key) },
-                onLongClick = { onLongPress(provider) }
-            )
+        providers.forEachIndexed { index, provider ->
+            Box(
+                modifier = Modifier.dragReorder(
+                    state = dragState,
+                    index = index,
+                    count = providers.size,
+                    shape = CircleShape,
+                    // 长按不拖 = 打开站点管理菜单，拖了就不弹
+                    onLongPressWithoutDrag = { onLongPress(provider) }
+                )
+            ) {
+                ProviderNode(
+                    provider = provider,
+                    selected = selectedKey == provider.key,
+                    onClick = { onSelect(provider.key) }
+                )
+            }
         }
     }
 }
@@ -519,8 +560,7 @@ private fun ProviderRail(
 private fun ProviderNode(
     provider: ProviderDisplay,
     selected: Boolean,
-    onClick: () -> Unit,
-    onLongClick: () -> Unit = {}
+    onClick: () -> Unit
 ) {
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
@@ -552,10 +592,10 @@ private fun ProviderNode(
                 shape = CircleShape
             )
             .hoverable(interaction)
-            .combinedClickable(
+            // 长按交给外层 dragReorder：按住不动弹站点菜单，按住拖走则是排序
+            .clickable(
                 interactionSource = interaction,
                 indication = null,
-                onLongClick = onLongClick,
                 onClick = onClick
             )
             .testTag("provider_node_${provider.key}"),
@@ -638,7 +678,8 @@ private fun ProviderPanel(
     provider: ProviderDisplay,
     accounts: List<AccountModel>,
     onAccountClick: (AccountModel) -> Unit,
-    onAddAccount: (() -> Unit)? = null
+    onAddAccount: (() -> Unit)? = null,
+    onReorderChildren: (List<AccountModel>) -> Unit = {}
 ) {
     // 展开状态跟着返回一起保留：listSaver 存的是 Long 列表，能进 Bundle
     val expandedParents = rememberSaveable(
@@ -681,10 +722,13 @@ private fun ProviderPanel(
     ) {
         // 父子分组先算出来：标题的账号数只统计父账号
         val knownIds = accounts.mapNotNull { it.id }.toSet()
-        val parents = accounts.filter { it.parentId == null || it.parentId !in knownIds }
+        val parents = accounts
+            .filter { it.parentId == null || it.parentId !in knownIds }
+            .sortedForDisplay()
         val childrenByParent = accounts
             .filter { it.parentId != null && it.parentId in knownIds }
             .groupBy { it.parentId }
+            .mapValues { (_, list) -> list.sortedForDisplay() }
 
         Row(
             modifier = Modifier
@@ -754,7 +798,8 @@ private fun ProviderPanel(
                     showAll = parentId != null && parentId in fullyShownParents,
                     platformLabel = provider.label(),
                     onAccountClick = onAccountClick,
-                    onShowMore = { if (parentId != null) fullyShownParents.add(parentId) }
+                    onShowMore = { if (parentId != null) fullyShownParents.add(parentId) },
+                    onReorder = onReorderChildren
                 )
             }
         }
@@ -777,10 +822,23 @@ private fun ChildrenSection(
     showAll: Boolean,
     platformLabel: String,
     onAccountClick: (AccountModel) -> Unit,
-    onShowMore: () -> Unit
+    onShowMore: () -> Unit,
+    onReorder: (List<AccountModel>) -> Unit = {}
 ) {
     val visible = if (showAll) children else children.take(MAX_CHILDREN_VISIBLE)
     val hasMore = !showAll && children.size > MAX_CHILDREN_VISIBLE
+
+    val dragState = rememberDragReorderState { from, to ->
+        // 位次基于**全量** children 计算：visible 是它的前缀，下标一一对应，
+        // 只改可见的那几条会把隐藏项留在旧位次上，排序后它们会突然窜到最前
+        val list = children.toMutableList()
+        if (from in list.indices && to in list.indices) {
+            list.add(to, list.removeAt(from))
+            onReorder(list)
+        }
+    }
+    val slotPx = with(LocalDensity.current) { (ChildRowHeightDp.dp + 1.dp).toPx() }
+    dragState.presetSlot(slotPx)
 
     val targetHeight = when {
         !expanded -> 0.dp
@@ -797,23 +855,33 @@ private fun ChildrenSection(
     Box(
         modifier = Modifier
             .height(height)
-            .clipToBounds()
+            // 拖到别的行上面时要能画出去，否则会被这一层的裁剪切掉
+            .then(if (dragState.isDragging) Modifier else Modifier.clipToBounds())
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            visible.forEach { child ->
+            visible.forEachIndexed { index, child ->
                 Hairline()
-                AccountRow(
-                    account = child,
-                    index = 0,
-                    indent = 26.dp,
-                    compact = true,
-                    // 下游行不跑入场动画：整块由上面的高度动画带着出来
-                    animateIn = false,
-                    // 下游账户只给「平台名 + 账户名」，不显示账号
-                    showSecondary = false,
-                    platformLabel = platformLabel,
-                    onClick = { onAccountClick(child) }
-                )
+                Box(
+                    modifier = Modifier.dragReorder(
+                        state = dragState,
+                        index = index,
+                        count = visible.size,
+                        shape = RoundedCornerShape(12.dp)
+                    )
+                ) {
+                    AccountRow(
+                        account = child,
+                        index = 0,
+                        indent = 26.dp,
+                        compact = true,
+                        // 下游行不跑入场动画：整块由上面的高度动画带着出来
+                        animateIn = false,
+                        // 下游账户只给「平台名 + 账户名」，不显示账号
+                        showSecondary = false,
+                        platformLabel = platformLabel,
+                        onClick = { onAccountClick(child) }
+                    )
+                }
             }
             if (hasMore) {
                 Hairline()
@@ -831,6 +899,10 @@ private fun withoutChildAccounts(all: List<AccountModel>): List<AccountModel> {
     val validParentIds = all.filter { !it.isPrivate }.mapNotNull { it.id }.toSet()
     return all.filter { it.parentId == null || it.parentId !in validParentIds }
 }
+
+/** 显示顺序：手动位次优先，同位次按名称兜底。全为 0 时等价于原来的纯名称排序 */
+private fun List<AccountModel>.sortedForDisplay(): List<AccountModel> =
+    sortedWith(compareBy({ it.sortOrder }, { it.title ?: it.username ?: "" }))
 
 /** 行间分隔线：1px，左右各缩进 16。 */
 @Composable

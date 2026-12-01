@@ -5,7 +5,7 @@
 > 仓库名 `dumplings-volt`，应用显示名「饺子馅儿」，包名 `com.silviticas.dumplings`。
 
 <p align="left">
-  <img alt="version" src="https://img.shields.io/badge/version-4.0.0-blue">
+  <img alt="version" src="https://img.shields.io/badge/version-4.0.1-blue">
   <img alt="minSdk" src="https://img.shields.io/badge/minSdk-23-green">
   <img alt="license" src="https://img.shields.io/badge/license-MIT-black">
 </p>
@@ -42,7 +42,7 @@
 本项目是 [KeyPass](https://github.com/yogeshpaliyal/KeyPass)（MIT）的衍生版本，不是汉化包。相对上游的实质改动：
 
 - **视觉**：Material 3 默认风格 → iCost 风格（毛玻璃面板、奶白底、灰调胶囊、大圆角浮层），配色收敛到 `ui/style/` 下的 Palette 令牌
-- **导航**：底部「主页 / 生成密码 / 设置」→「主页 / 账号 / 互联 / 设置」（`homepage` / `default` / `sorted` / `settings`），加号并入 Dock 右端，生成密码页代码保留但入口下线
+- **导航**：底部「主页 / 生成密码 / 设置」→「主页 / 互联 / 账号 / 设置」（`homepage` / `sorted` / `default` / `settings`），加号并入 Dock 右端，生成密码页代码保留但入口下线
 - **新增互联模块**：`ui/interconnect/` + `ui/style/Providers.kt`，含自建站点与双向绑定
 - **数据层**：数据库升到 v8，手写迁移；库文件名与显示名解耦，并保留旧文件搬运兜底
 - **身份**：包名、签名、显示名全部替换为自有
@@ -56,7 +56,7 @@ Kotlin 2.0.21 · Jetpack Compose (Material 3) · AGP 8.10.0 / Gradle 8.14 · JDK
 |---|---|
 | applicationId | `com.silviticas.dumplings` |
 | minSdk / targetSdk | 23 / 35 |
-| versionName / versionCode | 4.0.0 / 4000 |
+| versionName / versionCode | 4.0.1 / 4001 |
 | 变体 | `free`（默认）、`pro`（`.pro` 后缀），debug 带 `.staging` 后缀 |
 
 ## 目录结构

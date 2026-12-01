@@ -19,6 +19,8 @@ import com.silviticas.common.DB_VERSION_11
 import com.silviticas.common.DB_VERSION_12
 import com.silviticas.common.DB_VERSION_13
 import com.silviticas.common.DB_VERSION_14
+import com.silviticas.common.DB_VERSION_15
+import com.silviticas.common.DB_VERSION_16
 import com.silviticas.common.R
 import com.silviticas.common.utils.getRandomString
 import com.silviticas.common.utils.getUserSettingsOrNull
@@ -165,6 +167,23 @@ object AppModule {
                 // 互联页的分类（wifi / pay / api）。默认 NULL：存量账户一律「未分类」，
                 // 它们不进互联页，只在「账号」页里出现。
                 database.execSQL("ALTER TABLE `account` ADD COLUMN `category` TEXT DEFAULT NULL")
+            }
+        })
+        builder.addMigrations(object : Migration(DB_VERSION_14, DB_VERSION_15) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                // 手动排序位。全 0 表示"没排过"——此时仍按名称排，所以老数据不用回填
+                database.execSQL(
+                    "ALTER TABLE `account` ADD COLUMN `sort_order` INTEGER NOT NULL DEFAULT 0"
+                )
+            }
+        })
+        builder.addMigrations(object : Migration(DB_VERSION_15, DB_VERSION_16) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                // 「账号」页自己的排序位：与互联页的 sort_order 分开，
+                // 两页分组依据不同，共用一列会互相搅乱
+                database.execSQL(
+                    "ALTER TABLE `account` ADD COLUMN `list_order` INTEGER NOT NULL DEFAULT 0"
+                )
             }
         })
         return builder.build()

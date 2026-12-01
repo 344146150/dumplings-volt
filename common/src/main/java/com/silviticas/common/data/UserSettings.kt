@@ -36,6 +36,13 @@ data class UserSettings(
     val pendingUpdateUrl: String? = null,
     /** 上次弹出更新提示的时间；忽略后 24 小时内不再打扰 */
     val lastUpdatePromptTime: Long? = null,
+    /**
+     * 主页左侧栏的图标顺序（内置平台 key 与自建站点 key 混排）。
+     *
+     * 空列表表示"没拖过"，按内置顺序 + 站点创建时间排；
+     * 拖过一次就把整列 key 存进来，此后以它为准，新出现的 key 追加到末尾。
+     */
+    val providerOrder: List<String> = emptyList(),
     /*
      * 以下四个字段属于已下线的"自定义壁纸"功能。
      * 不能直接删除：UserSettings 以 kotlinx.serialization 存成 user-settings.json，

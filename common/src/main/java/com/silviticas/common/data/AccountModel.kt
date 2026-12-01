@@ -76,6 +76,29 @@ data class AccountModel(
     var category: String? = null,
 
     /**
+     * 手动排序位：同一个分组内按它升序，相同再按名称。
+     *
+     * 全部为 0（默认）时等于"纯按名称排"，所以老数据不需要回填；
+     * 用户拖过一次，才把该组的 0..n-1 写进去。
+     *
+     * 这一列给**互联页**（按标签分组）和主页的下游账户用。
+     */
+    @ColumnInfo(name = "sort_order")
+    @SerializedName("sort_order")
+    var sortOrder: Int = 0,
+
+    /**
+     * 「账号」页的手动排序位，与 [sortOrder] 分开存。
+     *
+     * 两页的分组依据不同（字母 vs 标签），同一个账户在两边的邻居不一样。
+     * 共用一个位次的话，在互联里拖一次会把账号页的顺序也搅乱，
+     * 所以各记各的，互不影响。
+     */
+    @ColumnInfo(name = "list_order")
+    @SerializedName("list_order")
+    var listOrder: Int = 0,
+
+    /**
      * 隐私账户（银行卡）：标题或备注里出现「储蓄卡 / 信用卡」时自动置位，
      * 只出现在「隐私」页，不进普通列表。
      */

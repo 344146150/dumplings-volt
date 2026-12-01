@@ -136,6 +136,14 @@ interface DbDao {
     @Query("UPDATE account SET parent_id = NULL WHERE parent_id = :parentId")
     suspend fun clearChildrenOf(parentId: Long)
 
+    /** 拖拽排序后逐个写回位次。数量很少（一组就几条到几十条），不合并成一条语句 */
+    @Query("UPDATE account SET sort_order = :order WHERE id = :id")
+    suspend fun updateSortOrder(id: Long, order: Int)
+
+    /** 「账号」页专用的位次，与 [updateSortOrder] 分开存，两页互不影响 */
+    @Query("UPDATE account SET list_order = :order WHERE id = :id")
+    suspend fun updateListOrder(id: Long, order: Int)
+
     @Query("DELETE from account WHERE id = :id")
     suspend fun deleteAccount(id: Long?)
 

@@ -66,7 +66,7 @@ private val DockPaddingEnd = 8.dp
 private val bottomBarRoutes = setOf("homepage", "default", "sorted", "settings")
 
 /**
- * 底部 Dock：主页 / 账号 / 互联 / 设置，右侧加号并入同一块玻璃底。
+ * 底部 Dock：主页 / 互联 / 账号 / 设置，右侧加号并入同一块玻璃底。
  *
  * 三 Tab 时代加号是独立的一块方块，摆在胶囊外面；加到四格之后横向放不下，
  * 就把它收进胶囊右端，做成一个深色圆钮——宽度按屏宽算死，360dp 的窄屏也不溢出。
@@ -86,10 +86,10 @@ fun DumplingsBottomBar(
 ) {
     var lastDockIndex by remember { mutableIntStateOf(0) }
     val selectedIndex = when (currentRoute) {
-        // 主页 = 平台聚合（原互联的内容），账号 = 全部列表，互联 = 分类归档
+        // 顺序：主页（平台聚合）/ 互联（分类归档）/ 账号（全部列表）/ 设置
         "homepage" -> 0
-        "default" -> 1
-        "sorted" -> 2
+        "sorted" -> 1
+        "default" -> 2
         "settings" -> 3
         // 详情等二级页面沿用进入前的 Tab 高亮
         else -> lastDockIndex
@@ -189,21 +189,21 @@ fun DumplingsBottomBar(
                         DockAction(
                             modifier = Modifier.width(itemWidth),
                             selected = selectedIndex == 1,
-                            icon = painterResource(id = R.drawable.ic_tab_home),
-                            label = "账号",
-                            onClick = {
-                                breathe()
-                                onTabSelected("default")
-                            }
-                        )
-                        DockAction(
-                            modifier = Modifier.width(itemWidth),
-                            selected = selectedIndex == 2,
                             icon = painterResource(id = R.drawable.ic_tab_connect),
                             label = "互联",
                             onClick = {
                                 breathe()
                                 onTabSelected("sorted")
+                            }
+                        )
+                        DockAction(
+                            modifier = Modifier.width(itemWidth),
+                            selected = selectedIndex == 2,
+                            icon = painterResource(id = R.drawable.ic_tab_home),
+                            label = "账号",
+                            onClick = {
+                                breathe()
+                                onTabSelected("default")
                             }
                         )
                         DockAction(

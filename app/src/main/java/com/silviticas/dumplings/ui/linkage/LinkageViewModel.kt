@@ -3,9 +3,11 @@ package com.silviticas.dumplings.ui.linkage
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LiveData
+import androidx.lifecycle.viewModelScope
 import com.silviticas.common.AppDatabase
 import com.silviticas.common.data.AccountModel
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
@@ -21,4 +23,14 @@ class LinkageViewModel @Inject constructor(
 ) : AndroidViewModel(app) {
 
     val allAccounts: LiveData<List<AccountModel>> = appDb.getDao().getAllAccountsLive()
+
+    /** 拖拽排序：把一组账户的新位次写回 sort_order，其余字段不动 */
+    fun applySortOrder(items: List<AccountModel>) {
+        viewModelScope.launch {
+            val dao = appDb.getDao()
+            items.forEachIndexed { index, account ->
+                account.id?.let { dao.updateSortOrder(it, index) }
+            }
+        }
+    }
 }
