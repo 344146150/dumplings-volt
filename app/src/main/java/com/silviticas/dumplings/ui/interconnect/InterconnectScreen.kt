@@ -185,13 +185,22 @@ fun InterconnectScreen(
         // 子账户不在这里过滤：ProviderPanel 内部会按 parent_id 把它们挂到所属父账户名下，
         // 父账户行右侧会出现展开箭头，展开后子账户就在这张卡片里显示。
         // 提前滤掉的话卡片永远看不到子账户，箭头和「最多显示 N 条」也就成了摆设。
-        accounts.orEmpty()
-            .mapNotNull { account ->
-                // 手写的 provider 优先（历史数据），没有就按站点域名自动归类
-                val key = account.provider?.takeIf { it.isNotBlank() }
-                    ?: Providers.providerKeyForSite(account.site)
-                key?.let { it to account }
-            }
+        val all = accounts.orEmpty()
+        val byId = all.associateBy { it.id }
+
+        // 账户自己的归属平台：手写的 provider 优先，没有就按站点域名归类
+        fun ownKeyOf(account: AccountModel): String? =
+            account.provider?.takeIf { it.isNotBlank() }
+                ?: Providers.providerKeyForSite(account.site)
+
+        all.mapNotNull { account ->
+            // 下游账户跟随**上游账户**的平台：它自己多半没有 provider，
+            // 按自己的平台归类就会落进「无平台」，既不在任何卡片里、也挂不到上游那一行下面。
+            // 跟着上游走，它才会真正出现在上游账号的列表下面。
+            val upstream = account.parentId?.let { byId[it] }
+            val key = (upstream?.let { ownKeyOf(it) }) ?: ownKeyOf(account)
+            key?.let { it to account }
+        }
             .groupBy({ it.first }, { it.second })
     }
     // 内置平台按 Providers 固定顺序，自建站点按创建时间追加在后面。

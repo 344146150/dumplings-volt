@@ -133,6 +133,7 @@ fun AccountDetailPage(
     id: Long?,
     provider: String? = null,
     onBack: () -> Unit,
+    allowAnchor: Boolean = false,
     viewModel: DetailViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
@@ -211,6 +212,7 @@ fun AccountDetailPage(
                 AccountDetailGlassContent(
                     accountModel = accountModel,
                     anchorAccounts = anchorAccounts,
+                    allowAnchor = allowAnchor,
                     compact = compact,
                     updateAccountModel = { newAccountModel ->
                         viewModel.setAccountModel(newAccountModel)
@@ -308,6 +310,7 @@ private fun AccountDetailTopBar(
 private fun AccountDetailGlassContent(
     accountModel: AccountModel,
     anchorAccounts: List<AccountModel>,
+    allowAnchor: Boolean,
     compact: Boolean,
     updateAccountModel: (AccountModel) -> Unit,
     copyToClipboardClicked: (String) -> Unit,
@@ -499,7 +502,10 @@ private fun AccountDetailGlassContent(
             if (!accountModel.isPrivate) {
                 val isChildAccount = accountModel.parentId != null
 
-                if (!isChildAccount) {
+                // 「作为上游账号」只属于互联那条线：只有从互联页进来的账户才给这个开关，
+                // 从「账号」页进来的不显示（allowAnchor = false），
+                // 主页是日常用的地方，不该摆绑定关系这种高级开关
+                if (!isChildAccount && allowAnchor) {
                     GlassSection(title = stringResource(id = R.string.detail_section_parent)) {
                         AnchorSwitchRow(
                             isAnchor = accountModel.isAnchor,

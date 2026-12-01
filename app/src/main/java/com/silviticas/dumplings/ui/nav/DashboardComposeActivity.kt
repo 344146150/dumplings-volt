@@ -138,10 +138,12 @@ fun Dashboard(viewModel: BottomNavViewModel = hiltViewModel()) {
     }
   }
 
-  val openAccountDetail: (Long?, String?) -> Unit = { accountId, provider ->
+  val openAccountDetail: (Long?, String?, Boolean) -> Unit = { accountId, provider, linked ->
     val params = mutableListOf<String>()
     accountId?.let { params.add("accountId=$it") }
     provider?.let { params.add("provider=${Uri.encode(it)}") }
+    // linked = true 表示从「互联」页进来：这类页面才给「作为上游账号」开关
+    if (linked) params.add("linked=true")
     val route =
         if (params.isEmpty()) "accountDetail" else "accountDetail?" + params.joinToString("&")
     navController.navigate(route)
@@ -241,17 +243,18 @@ fun Dashboard(viewModel: BottomNavViewModel = hiltViewModel()) {
         Homepage(
             tag = entry.arguments?.getString("tag"),
             onOpenPrivacy = { navController.navigate("privacy") },
-            onOpenAccountDetail = { id -> openAccountDetail(id, null) },
+            onOpenAccountDetail = { id -> openAccountDetail(id, null, false) },
             onClearTag = { navigateFresh("home") },
         )
       }
 
       composable("interconnect") {
-        InterconnectScreen(onOpenAccountDetail = { id, provider -> openAccountDetail(id, provider) })
+        InterconnectScreen(
+            onOpenAccountDetail = { id, provider -> openAccountDetail(id, provider, true) })
       }
 
       composable("privacy") {
-        PrivacyScreen(onOpenAccountDetail = { id -> openAccountDetail(id, null) })
+        PrivacyScreen(onOpenAccountDetail = { id -> openAccountDetail(id, null, false) })
       }
 
       composable("settings") {
@@ -263,7 +266,7 @@ fun Dashboard(viewModel: BottomNavViewModel = hiltViewModel()) {
       }
 
       composable(
-          route = "accountDetail?accountId={accountId}&provider={provider}",
+          route = "accountDetail?accountId={accountId}&provider={provider}&linked={linked}",
           arguments =
               listOf(
                   navArgument("accountId") {
@@ -275,6 +278,10 @@ fun Dashboard(viewModel: BottomNavViewModel = hiltViewModel()) {
                     type = NavType.StringType
                     nullable = true
                     defaultValue = null
+                  },
+                  navArgument("linked") {
+                    type = NavType.BoolType
+                    defaultValue = false
                   }),
           // 账户编辑页：进场整页上推 + 淡入，退场反向回落（原 AnimatedContent 的出入栈动画）
           enterTransition = {
@@ -292,6 +299,8 @@ fun Dashboard(viewModel: BottomNavViewModel = hiltViewModel()) {
             id = entry.arguments?.getString("accountId")?.toLongOrNull(),
             provider = entry.arguments?.getString("provider"),
             onBack = goBack,
+            // 只有从「互联」页进来的才显示「作为上游账号」开关
+            allowAnchor = entry.arguments?.getBoolean("linked") == true,
         )
       }
 
@@ -341,7 +350,7 @@ fun Dashboard(viewModel: BottomNavViewModel = hiltViewModel()) {
       DumplingsBottomBar(
           currentRoute = currentRoute,
           onTabSelected = selectTab,
-          onAddAccount = { openAccountDetail(null, null) },
+          onAddAccount = { openAccountDetail(null, null, false) },
       )
     }
   }
