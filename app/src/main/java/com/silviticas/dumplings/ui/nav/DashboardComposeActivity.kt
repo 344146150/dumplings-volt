@@ -292,7 +292,6 @@ fun Dashboard(viewModel: BottomNavViewModel = hiltViewModel()) {
             id = entry.arguments?.getString("accountId")?.toLongOrNull(),
             provider = entry.arguments?.getString("provider"),
             onBack = goBack,
-            onOpenChild = { childId -> openAccountDetail(childId, null) },
         )
       }
 

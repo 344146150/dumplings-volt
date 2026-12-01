@@ -133,7 +133,6 @@ fun AccountDetailPage(
     id: Long?,
     provider: String? = null,
     onBack: () -> Unit,
-    onOpenChild: (Long?) -> Unit,
     viewModel: DetailViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
@@ -141,7 +140,6 @@ fun AccountDetailPage(
 
     val accountModel = viewModel.accountModel.collectAsState().value
     val anchorAccounts = viewModel.anchorAccounts.collectAsState().value
-    val childAccounts = viewModel.childAccounts.collectAsState().value
 
     LaunchedEffect(key1 = id, key2 = provider) {
         viewModel.loadAccount(id, provider)
@@ -150,8 +148,6 @@ fun AccountDetailPage(
     // 候选池只随账户 id 变化重载：自己刚打开的开关不影响"我能选谁"，改的是"谁能选我"
     LaunchedEffect(accountModel.id) {
         viewModel.loadAnchorAccounts(accountModel.id)
-        // 排他归属：子账户不进全局列表，父账户详情页是它唯一的查看/编辑/解绑入口
-        viewModel.loadChildren(accountModel.id)
     }
 
     // compact 只用于「互联」里新建账户：新建 + 指定了平台。
@@ -215,7 +211,6 @@ fun AccountDetailPage(
                 AccountDetailGlassContent(
                     accountModel = accountModel,
                     anchorAccounts = anchorAccounts,
-                    childAccounts = childAccounts,
                     compact = compact,
                     updateAccountModel = { newAccountModel ->
                         viewModel.setAccountModel(newAccountModel)
@@ -223,12 +218,6 @@ fun AccountDetailPage(
                     copyToClipboardClicked = { value ->
                         context.copyToClipboard(value)
                         context.showToast(R.string.copied_to_clipboard)
-                    },
-                    onOpenChild = { childId ->
-                        onOpenChild(childId)
-                    },
-                    onUnbindChild = { child ->
-                        viewModel.unbindChild(child)
                     },
                     onSaveClicked = {
                         // compact 模式不填名称时用账号兜底，保证互联页卡片有标题可显示
@@ -319,12 +308,9 @@ private fun AccountDetailTopBar(
 private fun AccountDetailGlassContent(
     accountModel: AccountModel,
     anchorAccounts: List<AccountModel>,
-    childAccounts: List<AccountModel>,
     compact: Boolean,
     updateAccountModel: (AccountModel) -> Unit,
     copyToClipboardClicked: (String) -> Unit,
-    onOpenChild: (Long) -> Unit,
-    onUnbindChild: (AccountModel) -> Unit,
     onSaveClicked: () -> Unit
 ) {
     val userSettings = LocalUserSettings.current
@@ -548,37 +534,6 @@ private fun AccountDetailGlassContent(
 
                     Spacer(modifier = Modifier.height(22.dp))
                 }
-
-                // 父账户详情页专属：子账户列表。子账户已从全部全局列表移除，
-                // 这里是唯一的查看/编辑/解绑入口（操作C：解绑后恢复为独立账户）。
-                // 条件带上 childAccounts.isNotEmpty()：历史数据里可能存在
-                // "撤销了绑定身份、名下却还挂着子账户"的情况，列表得留着让人解绑，
-                // 否则那些子账户会被全局列表隐藏又没有入口，等于消失
-                if (accountModel.id != null && (accountModel.isAnchor || childAccounts.isNotEmpty())) {
-                    GlassSection(title = stringResource(id = R.string.detail_children_section)) {
-                        if (childAccounts.isEmpty()) {
-                            Text(
-                                text = stringResource(id = R.string.detail_children_empty),
-                                style = Type.FieldLabel
-                            )
-                        } else {
-                            Text(
-                                text = stringResource(id = R.string.detail_children_hint),
-                                style = Type.FieldLabel
-                            )
-                            childAccounts.forEach { child ->
-                                ChildAccountRow(
-                                    account = child,
-                                    unbindLabel = stringResource(id = R.string.detail_child_unbind),
-                                    onClick = { child.id?.let(onOpenChild) },
-                                    onUnbind = { onUnbindChild(child) }
-                                )
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(22.dp))
-                }
             }
 
             GlassSection(title = stringResource(id = R.string.detail_section_more)) {
@@ -683,57 +638,6 @@ private fun AnchorSwitchRow(
     }
 }
 
-/**
- * 父账户详情页里的子账户行：整行点击进子账户编辑页，右侧「解绑」把它恢复成独立账户。
- * 样式与上游候选行同一套灰底小卡，不给密码与密钥。
- */
-@Composable
-private fun ChildAccountRow(
-    account: AccountModel,
-    unbindLabel: String,
-    onClick: () -> Unit,
-    onUnbind: () -> Unit
-) {
-    val title = account.title?.takeIf { it.isNotBlank() } ?: account.username.orEmpty()
-    val secondary = account.username?.takeIf { it.isNotBlank() && it != title }
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(Palette.FieldFill)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                fontSize = 14.sp,
-                color = Palette.TextPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            if (secondary != null) {
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = secondary,
-                    fontSize = 12.sp,
-                    color = Palette.TextSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-        Spacer(modifier = Modifier.width(10.dp))
-        GlassChip(
-            text = unbindLabel,
-            icon = Icons.Rounded.Close,
-            onClick = onUnbind
-        )
-    }
-}
-
 @Composable
 private fun UpstreamPicker(
     candidates: List<AccountModel>,
@@ -747,8 +651,8 @@ private fun UpstreamPicker(
     // 否则会变成"界面上没有上游、库里却还挂着 parent_id"的状态
     val orphaned = currentParentId != null && current == null
 
-    Spacer(modifier = Modifier.height(18.dp))
-
+    // 不额外留白：折叠胶囊直接贴着 GlassSection 的标题间距（14dp），
+    // 与上方「作为上游账号」开关行落在同一条基线上
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -775,14 +679,6 @@ private fun UpstreamPicker(
             )
         }
     }
-
-    Spacer(modifier = Modifier.height(8.dp))
-
-    Text(
-        text = stringResource(id = R.string.detail_derived_hint),
-        fontSize = 12.sp,
-        color = Palette.TextSecondary
-    )
 
     AnimatedVisibility(
         visible = expanded,

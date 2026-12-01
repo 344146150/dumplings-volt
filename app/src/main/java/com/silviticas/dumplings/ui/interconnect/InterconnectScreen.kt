@@ -182,8 +182,10 @@ fun InterconnectScreen(
     var bindSite by remember { mutableStateOf<CustomSite?>(null) }
 
     val grouped = remember(accounts) {
-        // 排他归属：子账户从全部全局列表移除，只在所属父账户的详情页里收纳
-        withoutChildAccounts(accounts.orEmpty())
+        // 子账户不在这里过滤：ProviderPanel 内部会按 parent_id 把它们挂到所属父账户名下，
+        // 父账户行右侧会出现展开箭头，展开后子账户就在这张卡片里显示。
+        // 提前滤掉的话卡片永远看不到子账户，箭头和「最多显示 N 条」也就成了摆设。
+        accounts.orEmpty()
             .mapNotNull { account ->
                 // 手写的 provider 优先（历史数据），没有就按站点域名自动归类
                 val key = account.provider?.takeIf { it.isNotBlank() }

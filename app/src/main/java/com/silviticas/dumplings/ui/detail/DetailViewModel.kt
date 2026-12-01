@@ -59,35 +59,6 @@ class DetailViewModel @Inject constructor(
         }
     }
 
-    /**
-     * 当前账户（父账户）名下的子账户列表。
-     *
-     * 排他归属：子账户不出现在任何全局列表里，只能在父账户详情页查看、编辑、解绑。
-     */
-    private val _childAccounts by lazy { MutableStateFlow<List<AccountModel>>(emptyList()) }
-    val childAccounts: StateFlow<List<AccountModel>> = _childAccounts
-
-    fun loadChildren(parentId: Long?) {
-        viewModelScope.launch(Dispatchers.IO) {
-            _childAccounts.value = parentId
-                ?.let { appDb.getDao().getChildrenOf(it) }
-                .orEmpty()
-        }
-    }
-
-    /** 操作C：子账户解绑 → 恢复为普通独立账户，重新回到全局列表 */
-    fun unbindChild(child: AccountModel) {
-        val parentId = child.parentId
-        viewModelScope.launch {
-            withContext(Dispatchers.IO) {
-                appDb.getDao().insertOrUpdateAccount(child.copy(parentId = null))
-            }
-            child.id?.let { drafts.remove(it) }
-            loadChildren(parentId)
-            autoBackup()
-        }
-    }
-
     fun loadAccount(id: Long?, provider: String? = null) {
         viewModelScope.launch(Dispatchers.IO) {
             if (id == null) {
