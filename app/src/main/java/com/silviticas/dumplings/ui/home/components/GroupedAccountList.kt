@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -60,35 +61,36 @@ private fun morandiOf(tag: String): Color =
 private val IndexLetters: List<String> =
     ('A'..'Z').map { it.toString() } + "#"
 
-/**
- * 站点首字母：从 site 里取域名首字母。
- * 没填站点、或者域名不是字母开头（比如 IP、纯数字）都归到 #。
- */
-private fun sectionOf(account: AccountModel): String {
-    val raw = account.site?.trim().orEmpty()
-    if (raw.isEmpty()) return "#"
-    val host = runCatching {
-        val withScheme = if (raw.contains("://")) raw else "https://$raw"
-        android.net.Uri.parse(withScheme).host.orEmpty()
-    }.getOrDefault("")
-    val first = host.firstOrNull { it.isLetter() } ?: return "#"
-    return first.uppercase()
-}
-
 private data class Section(val letter: String, val accounts: List<AccountModel>)
 
 private fun buildSections(accounts: List<AccountModel>): List<Section> {
     val grouped = accounts.groupBy { sectionOf(it) }
     return grouped.keys
         .sortedWith(compareBy({ if (it == "#") 1 else 0 }, { it }))
-        .map { Section(it, grouped.getValue(it).sortedBy { a -> a.title ?: a.username.orEmpty() }) }
-}
+        .map { Section(it, grouped.getValue(it).sortedWith { a, b -> nameCompare(a, b) }) }}
 
 /**
- * 「全部」页的账号列表：按站点首字母分组，右侧一列字母胶囊做定位。
+ * 分组依据：账户名称（标题优先、其次账号）的首字母。
+ *
+ * 以前是按**站点域名**的首字母分组，于是「同一个站点」和「同一个首字母」两套逻辑打架，
+ * 用户找账户只能靠站点猜。现在只认账户名称：中文按拼音首字母归位（Z/A…），
+ * 英文按字母，其余落进「#」。
+ */
+private fun sectionOf(account: AccountModel): String =
+    AccountSorting.sectionOf(AccountSorting.displayNameOf(account.title, account.username))
+
+/** 组内按名称拼音序排（中文按拼音、英文按字母），与分组依据保持一致 */
+private fun nameCompare(a: AccountModel, b: AccountModel): Int =
+    AccountSorting.compareByName(
+        AccountSorting.displayNameOf(a.title, a.username),
+        AccountSorting.displayNameOf(b.title, b.username)
+    )
+
+/**
+ * 「全部」页的账号列表：按账户名称首字母分组（中文按拼音），右侧一列字母胶囊做定位。
  *
  * 排他归属：子账户不出现在这个列表里（查询层已过滤，搜索也不例外），
- * 只能在所属父账户的详情页内查看、编辑、解绑，所以这里不再有展开下游的交互。
+ * 它们在所属上游账户的互联页卡片里展开查看。
  * [onClick] 由调用方决定跳转，这里不直接依赖导航。
  */
 @Composable
@@ -228,10 +230,10 @@ private fun LetterRail(
 }
 
 /**
- * 一张账号卡：标题 / 账号 / 标签。备注不在这里出现（按需求）。
+ * 一张账号卡：左侧「绑」标识（仅绑定账号/上游账号）+ 标题 / 账号 / 标签。备注不在这里出现（按需求）。
  *
  * 排他归属后子账户不进全局列表，卡片上也就没有下游数量与展开交互了；
- * 子账户在所属父账户的详情页里收纳。
+ * 下游账户在所属上游账户的互联页卡片里展开查看。
  */
 @Composable
 private fun AccountCard(
@@ -258,6 +260,13 @@ private fun AccountCard(
                 .padding(vertical = 11.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            // 「绑」标识：只有被设为绑定账号（上游）的账户才挂这个徽标，
+            // 一眼能看出哪些账户可以被别的账户挂靠
+            if (account.isAnchor) {
+                AnchorBadge()
+                Spacer(modifier = Modifier.width(8.dp))
+            }
+
             Column(
                 modifier = Modifier
                     .weight(1f)
@@ -293,9 +302,30 @@ private fun AccountCard(
     }
 }
 
+/**
+ * 「绑」徽标：绑定账号（上游）专用。
+ * 做成小方块而不是胶囊 —— 卡片左侧留白窄，胶囊会挤到标题。
+ */
 @Composable
-private fun TagChip(tag: String) {
+private fun AnchorBadge() {
     Box(
+        modifier = Modifier
+            .size(20.dp)
+            .clip(RoundedCornerShape(6.dp))
+            .background(Palette.IconGreen.copy(alpha = 0.16f)),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = "绑",
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = Palette.IconGreen
+        )
+    }
+}
+
+@Composable
+private fun TagChip(tag: String) {    Box(
         modifier = Modifier
             .clip(RoundedCornerShape(999.dp))
             .background(morandiOf(tag).copy(alpha = 0.22f))

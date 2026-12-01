@@ -1,6 +1,7 @@
 package com.silviticas.dumplings.ui.settings
 
 import android.content.Context
+import android.util.Log
 import com.silviticas.common.utils.getUserSettings
 import com.silviticas.common.utils.setUserSettings
 import com.silviticas.dumplings.BuildConfig
@@ -36,6 +37,16 @@ sealed interface UpdateResult {
     /** 网络或解析失败 */
     data class Failed(val message: String) : UpdateResult
 }
+
+/**
+ * 镜像源：主源（GitHub raw）在国内网络常常连不上，
+ * 失败时依次回退到这些地址，jsDelivr 的可达性比 raw 好很多。
+ */
+private val MIRROR_SOURCES = listOf(
+    "https://cdn.jsdelivr.net/gh/344146150/dumplings-volt@main/update.json"
+)
+
+private const val LOG_TAG = "UpdateCheck"
 
 /**
  * 读取 [BuildConfig.UPDATE_CHECK_URL] 指向的版本描述文件并比对 versionCode。
@@ -78,6 +89,7 @@ suspend fun Context.applyUpdateCheckResult(result: UpdateResult) {
 suspend fun checkForUpdate(): UpdateResult = withContext(Dispatchers.IO) {
     val source = BuildConfig.UPDATE_CHECK_URL
     if (source.isBlank()) {
+        Log.w(LOG_TAG, "未配置更新源（BuildConfig.UPDATE_CHECK_URL 为空）")
         return@withContext if (BuildConfig.DEBUG && BuildConfig.FAKE_UPDATE) {
             // 仅调试：给一个比当前版本高一号的假结果，用来验证首页「更新」胶囊
             UpdateResult.NewVersion(
@@ -90,31 +102,52 @@ suspend fun checkForUpdate(): UpdateResult = withContext(Dispatchers.IO) {
         }
     }
 
-    runCatching {
-        val connection = (URL(source).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 8000
-            readTimeout = 8000
-            requestMethod = "GET"
-            instanceFollowRedirects = true
+    // 主源 + 镜像依次尝试：任何一个源拿到结果就停
+    val sources = listOf(source) + MIRROR_SOURCES
+    var lastError: Throwable? = null
+
+    for (src in sources) {
+        Log.d(LOG_TAG, "检查更新源：$src")
+        val result = runCatching {
+            val connection = (URL(src).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 8000
+                readTimeout = 8000
+                requestMethod = "GET"
+                instanceFollowRedirects = true
+            }
+            try {
+                connection.inputStream.bufferedReader().use { it.readText() }
+            } finally {
+                connection.disconnect()
+            }
+        }.fold(
+            onSuccess = { body ->
+                val json = JSONObject(body)
+                val remoteCode = json.optInt("versionCode", 0)
+                if (remoteCode <= BuildConfig.VERSION_CODE) {
+                    UpdateResult.UpToDate
+                } else {
+                    UpdateResult.NewVersion(
+                        versionCode = remoteCode,
+                        versionName = json.optString("versionName", "?"),
+                        downloadUrl = json.optString("downloadUrl").ifBlank { null }
+                    )
+                }
+            },
+            onFailure = {
+                lastError = it
+                Log.w(LOG_TAG, "更新源失败：$src → ${it.message}")
+                UpdateResult.Failed(it.message ?: "unknown")
+            }
+        )
+
+        if (result !is UpdateResult.Failed) {
+            Log.d(LOG_TAG, "检查结果：$result")
+            return@withContext result
         }
-        try {
-            connection.inputStream.bufferedReader().use { it.readText() }
-        } finally {
-            connection.disconnect()
-        }
-    }.map { body ->
-        val json = JSONObject(body)
-        val remoteCode = json.optInt("versionCode", 0)
-        if (remoteCode <= BuildConfig.VERSION_CODE) {
-            UpdateResult.UpToDate
-        } else {
-            UpdateResult.NewVersion(
-                versionCode = remoteCode,
-                versionName = json.optString("versionName", "?"),
-                downloadUrl = json.optString("downloadUrl").ifBlank { null }
-            )
-        }
-    }.getOrElse {
-        UpdateResult.Failed(it.message ?: "unknown")
     }
+
+    val failed = UpdateResult.Failed(lastError?.message ?: "unknown")
+    Log.w(LOG_TAG, "所有更新源均失败：${failed.message}")
+    return@withContext failed
 }

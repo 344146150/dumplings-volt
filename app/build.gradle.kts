@@ -160,6 +160,7 @@ dependencies {
     implementation(Deps.Lifecycle.viewModelCompose)
     implementation(Deps.Lifecycle.viewModelKtx)
     implementation(Deps.Lifecycle.runtimeCompose)
+    implementation(Deps.Pinyin.pinyin4j)
     // 本工程不直接用 androidx.navigation（导航是 ui/redux 自己实现的），但 hilt-navigation-compose:1.2.0
     // 会传递引入 navigation-compose:2.5.1。保留这行只是把版本锚到 2.9.1，删掉会静默降级。
     implementation("androidx.navigation:navigation-compose:2.9.1")

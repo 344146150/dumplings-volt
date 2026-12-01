@@ -752,6 +752,7 @@ private fun ProviderPanel(
                     children = children,
                     expanded = isExpanded,
                     showAll = parentId != null && parentId in fullyShownParents,
+                    platformLabel = provider.label(),
                     onAccountClick = onAccountClick,
                     onShowMore = { if (parentId != null) fullyShownParents.add(parentId) }
                 )
@@ -774,6 +775,7 @@ private fun ChildrenSection(
     children: List<AccountModel>,
     expanded: Boolean,
     showAll: Boolean,
+    platformLabel: String,
     onAccountClick: (AccountModel) -> Unit,
     onShowMore: () -> Unit
 ) {
@@ -807,6 +809,9 @@ private fun ChildrenSection(
                     compact = true,
                     // 下游行不跑入场动画：整块由上面的高度动画带着出来
                     animateIn = false,
+                    // 下游账户只给「平台名 + 账户名」，不显示账号
+                    showSecondary = false,
+                    platformLabel = platformLabel,
                     onClick = { onAccountClick(child) }
                 )
             }
@@ -911,6 +916,8 @@ private fun AccountRow(
     childCount: Int = 0,
     expanded: Boolean = false,
     animateIn: Boolean = true,
+    showSecondary: Boolean = true,
+    platformLabel: String? = null,
     onToggleExpand: (() -> Unit)? = null,
     onClick: () -> Unit
 ) {
@@ -935,15 +942,29 @@ private fun AccountRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                fontSize = if (compact) 14.sp else 15.5.sp,
-                letterSpacing = 0.2.sp,
-                color = if (compact) Muted else InkBody,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            if (secondary != null) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = title,
+                    fontSize = if (compact) 14.sp else 15.5.sp,
+                    letterSpacing = 0.2.sp,
+                    color = if (compact) Muted else InkBody,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
+                // 平台名跟在账户名同行右侧：下游账户只给「平台名 + 账户名」，不再单起一行
+                if (platformLabel != null) {
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = platformLabel,
+                        fontSize = 11.sp,
+                        color = HintInk,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+            if (showSecondary && secondary != null) {
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = secondary,
@@ -1156,7 +1177,9 @@ private fun ProviderPicker(
                     modifier = Modifier
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
-                        .padding(start = 16.dp, end = 16.dp, top = 18.dp)
+                        // 底部 Dock 画在 Dashboard 根层（NavHost 之上），会压住浮层最下面一截。
+                        // 这里留出 Dock 的高度（70dp + 26dp 底距），「新增站点」按钮才点得到。
+                        .padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 96.dp)
                 ) {
                     ProviderGroupBox(
                         title = stringResource(id = R.string.interconnect_group_domestic),

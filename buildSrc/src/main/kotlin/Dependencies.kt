@@ -15,4 +15,9 @@ object Deps {
         val runtimeCompose by lazy { "androidx.lifecycle:lifecycle-runtime-compose:${Versions.lifecycle}" }
     }
 
+    /** 拼音：账户列表按名称首字母分组时，中文要按拼音字母归位 */
+    object Pinyin {
+        val pinyin4j by lazy { "com.belerweb:pinyin4j:${Versions.pinyin}" }
+    }
+
 }
