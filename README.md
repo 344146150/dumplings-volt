@@ -5,7 +5,7 @@
 > 仓库名 `dumplings-volt`，应用显示名「饺子馅儿」，包名 `com.silviticas.dumplings`。
 
 <p align="left">
-  <img alt="version" src="https://img.shields.io/badge/version-3.7.0-blue">
+  <img alt="version" src="https://img.shields.io/badge/version-3.8.0-blue">
   <img alt="minSdk" src="https://img.shields.io/badge/minSdk-23-green">
   <img alt="license" src="https://img.shields.io/badge/license-MIT-black">
 </p>
@@ -48,20 +48,20 @@
 
 ## 技术栈
 
-Kotlin 2.0.21 · Jetpack Compose (Material 3) · AGP 8.10.0 / Gradle 8.14 · JDK 21 · Hilt · Room · SQLCipher · DataStore · 单 Activity + 类 MVI（`ui/redux/`）
+Kotlin 2.0.21 · Jetpack Compose (Material 3) · AGP 8.10.0 / Gradle 8.14 · JDK 21 · Hilt · Room · SQLCipher · DataStore · 单 Activity + Navigation Compose（`ui/nav/`）
 
 | 项 | 值 |
 |---|---|
 | applicationId | `com.silviticas.dumplings` |
 | minSdk / targetSdk | 23 / 35 |
-| versionName / versionCode | 3.7.0 / 3700 |
+| versionName / versionCode | 3.8.0 / 3800 |
 | 变体 | `free`（默认）、`pro`（`.pro` 后缀），debug 带 `.staging` 后缀 |
 
 ## 目录结构
 
 ```
 app/              主应用：UI、导航、自动填充、导入导出、备份
-common/           数据层：Room 实体与 DAO、SQLCipher、DI、TOTP 工具
+common/           数据层：Room 实体与 DAO、SQLCipher、DI
 baselineprofile/  Baseline Profile 生成模块（可选）
 buildSrc/         依赖与版本集中声明
 docs/             设计文档（prd-*）
