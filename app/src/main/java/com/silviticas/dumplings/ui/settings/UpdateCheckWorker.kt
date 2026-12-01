@@ -1,11 +1,10 @@
 package com.silviticas.dumplings.ui.settings
 
 import android.content.Context
+import android.util.Log
 import androidx.hilt.work.HiltWorker
-import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
-import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
@@ -49,26 +48,32 @@ class UpdateCheckWorker @AssistedInject constructor(
 /**
  * 让周期任务与开关保持一致。每次进首页都会调用一次：
  * 开着就（重新）排队，关着就撤销。
+ *
+ * 这里**不加网络约束**（`NetworkType.CONNECTED`）。约束的执行依赖
+ * `ACCESS_NETWORK_STATE`，而清单里出于最小权限的考虑把这条权限用
+ * `tools:node="remove"` 主动删掉了——一旦设置约束，WorkManager 的后台线程
+ * 会调 `ConnectivityManager.getActiveNetworkInfo`，直接抛
+ * `SecurityException` 把进程带崩。没有网络时 worker 自己会走到 Failed 分支，
+ * 不写任何东西，等下一个周期，代价只是每 24 小时多醒一次。
  */
 fun Context.scheduleUpdateCheck(enabled: Boolean) {
-    val workManager = WorkManager.getInstance(applicationContext)
-    if (!enabled) {
-        workManager.cancelUniqueWork(UPDATE_WORK_NAME)
-        return
-    }
+    runCatching {
+        val workManager = WorkManager.getInstance(applicationContext)
+        if (!enabled) {
+            workManager.cancelUniqueWork(UPDATE_WORK_NAME)
+            return@runCatching
+        }
 
-    val request = PeriodicWorkRequestBuilder<UpdateCheckWorker>(24, TimeUnit.HOURS)
-        .setConstraints(
-            Constraints.Builder()
-                .setRequiredNetworkType(NetworkType.CONNECTED)
-                .build()
+        val request = PeriodicWorkRequestBuilder<UpdateCheckWorker>(24, TimeUnit.HOURS).build()
+
+        // UPDATE：间隔或约束改了能生效，同时又不会每次启动都重置计时
+        workManager.enqueueUniquePeriodicWork(
+            UPDATE_WORK_NAME,
+            ExistingPeriodicWorkPolicy.UPDATE,
+            request
         )
-        .build()
-
-    // UPDATE：间隔或约束改了能生效，同时又不会每次启动都重置计时
-    workManager.enqueueUniquePeriodicWork(
-        UPDATE_WORK_NAME,
-        ExistingPeriodicWorkPolicy.UPDATE,
-        request
-    )
+    }.onFailure {
+        // WorkManager 没初始化、被系统限制等情况不该影响界面，记一笔就过
+        Log.w("UpdateCheck", "排队周期任务失败：${it.message}")
+    }
 }

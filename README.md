@@ -5,7 +5,7 @@
 > 仓库名 `dumplings-volt`，应用显示名「饺子馅儿」，包名 `com.silviticas.dumplings`。
 
 <p align="left">
-  <img alt="version" src="https://img.shields.io/badge/version-4.0.1-blue">
+  <img alt="version" src="https://img.shields.io/badge/version-4.0.2-blue">
   <img alt="minSdk" src="https://img.shields.io/badge/minSdk-23-green">
   <img alt="license" src="https://img.shields.io/badge/license-MIT-black">
 </p>
@@ -56,7 +56,7 @@ Kotlin 2.0.21 · Jetpack Compose (Material 3) · AGP 8.10.0 / Gradle 8.14 · JDK
 |---|---|
 | applicationId | `com.silviticas.dumplings` |
 | minSdk / targetSdk | 23 / 35 |
-| versionName / versionCode | 4.0.1 / 4001 |
+| versionName / versionCode | 4.0.2 / 4002 |
 | 变体 | `free`（默认）、`pro`（`.pro` 后缀），debug 带 `.staging` 后缀 |
 
 ## 目录结构
@@ -117,7 +117,10 @@ RELEASE_KEY_PASSWORD=<口令>
 
 唯一发起网络请求的代码是 `ui/settings/UpdateChecker.kt`，只在用户手动点「检查更新」且 `BuildConfig.UPDATE_CHECK_URL` 非空时执行；未配置时会如实提示「未配置更新源」。
 
-清单申请 `CAMERA`（扫码）与 `INTERNET`（更新检查），`ACCESS_NETWORK_STATE` 已移除。
+清单申请 `CAMERA`（扫码）、`INTERNET`（更新检查）与 `ACCESS_NETWORK_STATE`（读网络状态）。
+最后这条是 WorkManager 评估网络约束时必须要的——它属普通权限，不弹授权框；
+早先为了最小权限把它 `tools:node="remove"` 掉，结果打开自动更新后后台任务一评估约束就抛
+`SecurityException`，4.0.2 起改成正常声明。
 
 ## 已知限制
 

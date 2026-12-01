@@ -10,7 +10,14 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <!-- 自动更新需要访问版本描述文件；除此之外应用不发起任何网络请求 -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove"/>
+    <!--
+        读网络状态。原本这里用 tools:node="remove" 把它删掉（追求最小权限），
+        但 WorkManager 评估网络约束时会调 ConnectivityManager.getActiveNetworkInfo，
+        缺这条权限直接抛 SecurityException 把进程带崩——4.0.0/4.0.1 打开自动更新后
+        的崩溃就是这个。属于普通权限，不弹授权框；保留它也是为了兼容旧版本
+        升级前已经排进 WorkManager 的、带约束的周期任务。
+    -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <application
         android:name=".MyApplication"
