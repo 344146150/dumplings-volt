@@ -34,6 +34,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.silviticas.common.data.UserSettings
 import com.silviticas.common.utils.getUserSettings
 import com.silviticas.common.utils.getUserSettingsFlow
@@ -107,7 +108,7 @@ class DashboardComposeActivity : AppCompatActivity() {
 }
 
 @Composable
-fun Dashboard(viewModel: BottomNavViewModel = androidx.lifecycle.viewmodel.compose.viewModel()) {
+fun Dashboard(viewModel: BottomNavViewModel = hiltViewModel()) {
   val navController = rememberNavController()
   val context = androidx.compose.ui.platform.LocalContext.current
   val userSettings = LocalUserSettings.current

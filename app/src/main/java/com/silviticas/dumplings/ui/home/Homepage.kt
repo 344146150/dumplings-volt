@@ -23,7 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.silviticas.common.utils.getUserSettings
 import com.silviticas.common.utils.markUpdatePrompted
 import com.silviticas.dumplings.ui.settings.UPDATE_PROMPT_INTERVAL_MS
@@ -44,7 +44,10 @@ import com.silviticas.dumplings.ui.style.Palette
 
 @Composable()
 fun Homepage(
-    mViewModel: DashboardViewModel = viewModel(),
+    // 必须用 hiltViewModel：Homepage 在 NavHost 内组合，ViewModel 所有者是
+    // NavBackStackEntry，默认 factory 不会注入 Hilt 依赖（会抛
+    // "Cannot create an instance of class DashboardViewModel"）
+    mViewModel: DashboardViewModel = hiltViewModel(),
     tag: String?,
     onOpenPrivacy: () -> Unit,
     onOpenAccountDetail: (Long?) -> Unit,
