@@ -18,6 +18,7 @@ import com.silviticas.common.DB_VERSION_10
 import com.silviticas.common.DB_VERSION_11
 import com.silviticas.common.DB_VERSION_12
 import com.silviticas.common.DB_VERSION_13
+import com.silviticas.common.DB_VERSION_14
 import com.silviticas.common.R
 import com.silviticas.common.utils.getRandomString
 import com.silviticas.common.utils.getUserSettingsOrNull
@@ -157,6 +158,13 @@ object AppModule {
                 )
                 database.execSQL("DROP TABLE `account`")
                 database.execSQL("ALTER TABLE `_new_account` RENAME TO `account`")
+            }
+        })
+        builder.addMigrations(object : Migration(DB_VERSION_13, DB_VERSION_14) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                // 互联页的分类（wifi / pay / api）。默认 NULL：存量账户一律「未分类」，
+                // 它们不进互联页，只在「账号」页里出现。
+                database.execSQL("ALTER TABLE `account` ADD COLUMN `category` TEXT DEFAULT NULL")
             }
         })
         return builder.build()

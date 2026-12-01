@@ -5,7 +5,7 @@
 > 仓库名 `dumplings-volt`，应用显示名「饺子馅儿」，包名 `com.silviticas.dumplings`。
 
 <p align="left">
-  <img alt="version" src="https://img.shields.io/badge/version-3.8.0-blue">
+  <img alt="version" src="https://img.shields.io/badge/version-4.0.0-blue">
   <img alt="minSdk" src="https://img.shields.io/badge/minSdk-23-green">
   <img alt="license" src="https://img.shields.io/badge/license-MIT-black">
 </p>
@@ -25,7 +25,9 @@
 | 功能 | 说明 |
 |---|---|
 | 账户管理 | 标题 / 账号 / 密码 / 站点 / 备注 / 标签 / TOTP 密钥 |
-| 互联 | 内置 16 个平台（国内 10：QQ、微信、百度、抖音、小米、华为、钉钉、飞书、京东、微博；国外 6：Google、Apple、Microsoft、Meta、X、GitHub），另支持自建站点；一个平台可挂多个账号 |
+| 主页 | 内置 16 个平台（国内 10：QQ、微信、百度、抖音、小米、华为、钉钉、飞书、京东、微博；国外 6：Google、Apple、Microsoft、Meta、X、GitHub），另支持自建站点；一个平台可挂多个账号 |
+| 互联 | 按 WiFi / 支付 / API 三个分类归档（`category` 字段，与主页的平台口径互相独立），分类下按第一个标签分组；三个分类各有自己的添加页 |
+| 账号 | 全部账户按名称首字母分组，下游账户也在列表里，右侧挂绿色「绑」标 |
 | 加密存储 | Room + SQLCipher 整库加密，密钥随机生成后存于本机私有偏好设置 |
 | 应用锁 | 设备 PIN / 图案 / 生物识别 |
 | 防截屏 | 主界面 `FLAG_SECURE` |
@@ -40,7 +42,7 @@
 本项目是 [KeyPass](https://github.com/yogeshpaliyal/KeyPass)（MIT）的衍生版本，不是汉化包。相对上游的实质改动：
 
 - **视觉**：Material 3 默认风格 → iCost 风格（毛玻璃面板、奶白底、灰调胶囊、大圆角浮层），配色收敛到 `ui/style/` 下的 Palette 令牌
-- **导航**：底部「主页 / 生成密码 / 设置」→「主页 / 互联 / 设置」，生成密码页代码保留但入口下线
+- **导航**：底部「主页 / 生成密码 / 设置」→「主页 / 账号 / 互联 / 设置」（`homepage` / `default` / `sorted` / `settings`），加号并入 Dock 右端，生成密码页代码保留但入口下线
 - **新增互联模块**：`ui/interconnect/` + `ui/style/Providers.kt`，含自建站点与双向绑定
 - **数据层**：数据库升到 v8，手写迁移；库文件名与显示名解耦，并保留旧文件搬运兜底
 - **身份**：包名、签名、显示名全部替换为自有
@@ -54,7 +56,7 @@ Kotlin 2.0.21 · Jetpack Compose (Material 3) · AGP 8.10.0 / Gradle 8.14 · JDK
 |---|---|
 | applicationId | `com.silviticas.dumplings` |
 | minSdk / targetSdk | 23 / 35 |
-| versionName / versionCode | 3.8.0 / 3800 |
+| versionName / versionCode | 4.0.0 / 4000 |
 | 变体 | `free`（默认）、`pro`（`.pro` 后缀），debug 带 `.staging` 后缀 |
 
 ## 目录结构

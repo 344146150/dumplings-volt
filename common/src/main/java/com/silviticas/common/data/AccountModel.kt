@@ -64,6 +64,18 @@ data class AccountModel(
     var provider: String? = null,
 
     /**
+     * 互联页的分类（wifi / pay / api）。
+     *
+     * 与 [provider] 是**两套互相独立**的口径：主页按平台（provider）归档，
+     * 互联按分类（category）归档，一个账户可以两样都有、也可以两样都没有。
+     *
+     * null 表示没归入任何分类——这类账户不进互联页，只在「账号」页里出现。
+     */
+    @ColumnInfo(name = "category")
+    @SerializedName("category")
+    var category: String? = null,
+
+    /**
      * 隐私账户（银行卡）：标题或备注里出现「储蓄卡 / 信用卡」时自动置位，
      * 只出现在「隐私」页，不进普通列表。
      */

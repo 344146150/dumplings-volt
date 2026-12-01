@@ -62,8 +62,8 @@ class DashboardActivityTest {
 
         activityScenarioRule.onNodeWithTag("password").performTextInput(accountModel.password ?: "")
 
-        activityScenarioRule.onNodeWithTag("tags").performTextInput(accountModel.tags ?: "")
-
+        // 网站收在「更多」折叠卡里，先展开再填
+        activityScenarioRule.onNodeWithTag("moreToggle").performClick()
         activityScenarioRule.onNodeWithTag("website").performTextInput(accountModel.site ?: "")
 
         activityScenarioRule.onNodeWithTag("save").performClick()
@@ -84,8 +84,8 @@ class DashboardActivityTest {
 
         activityScenarioRule.onNodeWithTag("password").assertTextEquals(accountModel.password ?: "")
 
-        activityScenarioRule.onNodeWithTag("tags").assertTextEquals(accountModel.tags ?: "")
-
+        // 网站同样要先展开「更多」
+        activityScenarioRule.onNodeWithTag("moreToggle").performClick()
         activityScenarioRule.onNodeWithTag("website").assertTextEquals(accountModel.site ?: "")
 
     }

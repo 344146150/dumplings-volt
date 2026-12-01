@@ -59,10 +59,10 @@ class DetailViewModel @Inject constructor(
         }
     }
 
-    fun loadAccount(id: Long?, provider: String? = null) {
+    fun loadAccount(id: Long?, provider: String? = null, category: String? = null) {
         viewModelScope.launch(Dispatchers.IO) {
             if (id == null) {
-                _accountModel.value = AccountModel(provider = provider)
+                _accountModel.value = AccountModel(provider = provider, category = category)
             } else {
                 // 有未保存草稿就用草稿，否则读库
                 _accountModel.value = drafts[id]

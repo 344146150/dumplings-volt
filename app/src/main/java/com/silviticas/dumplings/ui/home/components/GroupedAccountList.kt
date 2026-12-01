@@ -89,8 +89,8 @@ private fun nameCompare(a: AccountModel, b: AccountModel): Int =
 /**
  * 「全部」页的账号列表：按账户名称首字母分组（中文按拼音），右侧一列字母胶囊做定位。
  *
- * 排他归属：子账户不出现在这个列表里（查询层已过滤，搜索也不例外），
- * 它们在所属上游账户的互联页卡片里展开查看。
+ * 下游账户（parent_id 非空）**也在这个列表里**，只是卡片右侧挂一个绿色「绑」圆点，
+ * 表示它挂在别的账户下面就；查询层不再按 parent_id 过滤。
  * [onClick] 由调用方决定跳转，这里不直接依赖导航。
  */
 @Composable
@@ -230,10 +230,11 @@ private fun LetterRail(
 }
 
 /**
- * 一张账号卡：左侧「绑」标识（仅绑定账号/上游账号）+ 标题 / 账号 / 标签。备注不在这里出现（按需求）。
+ * 一张账号卡：标题 / 账号 / 标签，右侧一个「绑」标识。
  *
- * 排他归属后子账户不进全局列表，卡片上也就没有下游数量与展开交互了；
- * 下游账户在所属上游账户的互联页卡片里展开查看。
+ * 标识只给**下游账户**（parent_id 非空）——它自己挂在别人下面。
+ * 上游账户（isAnchor）不挂标识：上游本来就是列表里的普通账户，
+ * 「谁能被别人挂靠」这件事在主页的编辑页里看得到，不必挤在卡片上。
  */
 @Composable
 private fun AccountCard(
@@ -257,21 +258,10 @@ private fun AccountCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable { onOpenAccount(account) }
-                .padding(vertical = 11.dp),
+                .padding(start = 14.dp, end = 14.dp, top = 11.dp, bottom = 11.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // 「绑」标识：只有被设为绑定账号（上游）的账户才挂这个徽标，
-            // 一眼能看出哪些账户可以被别的账户挂靠
-            if (account.isAnchor) {
-                AnchorBadge()
-                Spacer(modifier = Modifier.width(8.dp))
-            }
-
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = 14.dp)
-            ) {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
                     fontSize = 15.sp,
@@ -298,20 +288,28 @@ private fun AccountCard(
                     }
                 }
             }
+
+            // 下游标识：绿色圆形 + 「绑」，贴着卡片右边缘，不挤压标题
+            if (account.parentId != null) {
+                Spacer(modifier = Modifier.width(10.dp))
+                BoundBadge()
+            }
         }
     }
 }
 
 /**
- * 「绑」徽标：绑定账号（上游）专用。
- * 做成小方块而不是胶囊 —— 卡片左侧留白窄，胶囊会挤到标题。
+ * 「绑」徽标：下游账户专用，绿色圆形。
+ *
+ * 做成圆形而不是方块，是因为它落在卡片右侧、旁边没有别的元素，
+ * 圆形在这种位置比圆角方块更像一个状态点。
  */
 @Composable
-private fun AnchorBadge() {
+private fun BoundBadge() {
     Box(
         modifier = Modifier
             .size(20.dp)
-            .clip(RoundedCornerShape(6.dp))
+            .clip(RoundedCornerShape(999.dp))
             .background(Palette.IconGreen.copy(alpha = 0.16f)),
         contentAlignment = Alignment.Center
     ) {

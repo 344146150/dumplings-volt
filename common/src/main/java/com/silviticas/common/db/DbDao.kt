@@ -69,17 +69,13 @@ interface DbDao {
     @Query(
         "SELECT * FROM account " +
             "WHERE " +
-            // 排他归属：子账户不进全局列表——搜索也不例外，
-            // 它只能在所属父账户的详情页里查看、编辑、解绑。
-            // 顶层只放"自己没有上游"的账户：普通账户，或下面挂着人的平台账户。
-            "((parent_id IS NULL " +
-            // 上游没了（被删、被改成隐私、或是导入进来的脏 id）就自己回到顶层，
-            // 否则它会既不在列表里、也没有父卡片可展开，等于账号消失
-            "OR NOT EXISTS (SELECT 1 FROM account AS p WHERE p.id = account.parent_id AND p.is_private = 0)) " +
-            "AND (provider IS NULL OR provider = '' " +
-            "OR EXISTS (SELECT 1 FROM account AS child WHERE child.parent_id = account.id))) " +
-            // 银行卡单独归「隐私」页，不进「全部」，也不参与绑定关系
-            "AND is_private = 0 " +
+            "is_private = 0 " +
+            // 下游账户照样进全局列表：绑定关系只在卡片右侧打一个绿标，不再把它藏起来。
+            // 平台账户依旧不进全局列表（它们在主页/互联里有自己的卡片），
+            // 但如果它自己就是别人的下游，那也得放进来，否则下游账户等于消失。
+            "AND (parent_id IS NOT NULL " +
+            "OR provider IS NULL OR provider = '' " +
+            "OR EXISTS (SELECT 1 FROM account AS child WHERE child.parent_id = account.id)) " +
             "AND CASE WHEN :tag IS NOT NULL " +
             "THEN (tags LIKE '%'||:tag||'%' ) " +
             "ELSE 1 END " +
@@ -102,14 +98,11 @@ interface DbDao {
     @Query(
         "SELECT * FROM account " +
             "WHERE " +
-            // 排他归属：子账户不进全局列表（搜索也不例外），只能在父账户详情页里查看、编辑、解绑
-            "((parent_id IS NULL " +
-            // 上游没了（被删、被改成隐私、或是导入进来的脏 id）就自己回到顶层，
-            // 否则它会既不在列表里、也没有父卡片可展开，等于账号消失
-            "OR NOT EXISTS (SELECT 1 FROM account AS p WHERE p.id = account.parent_id AND p.is_private = 0)) " +
-            "AND (provider IS NULL OR provider = '' " +
-            "OR EXISTS (SELECT 1 FROM account AS child WHERE child.parent_id = account.id))) " +
-            "AND is_private = 0 " +
+            // 与升序版同一套规则：下游账户不再排除，平台账户只在挂着下游时才进全局列表
+            "is_private = 0 " +
+            "AND (parent_id IS NOT NULL " +
+            "OR provider IS NULL OR provider = '' " +
+            "OR EXISTS (SELECT 1 FROM account AS child WHERE child.parent_id = account.id)) " +
             "AND CASE WHEN :tag IS NOT NULL " +
             "THEN (tags LIKE '%'||:tag||'%' ) " +
             "ELSE 1 END " +

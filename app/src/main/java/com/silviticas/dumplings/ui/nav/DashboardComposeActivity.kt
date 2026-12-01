@@ -54,6 +54,7 @@ import com.silviticas.dumplings.ui.dialogs.ValidateKeyPhraseDialog
 import com.silviticas.dumplings.ui.home.Homepage
 import com.silviticas.dumplings.ui.home.components.ForgotKeyPhraseDialog
 import com.silviticas.dumplings.ui.interconnect.InterconnectScreen
+import com.silviticas.dumplings.ui.linkage.LinkageScreen
 import com.silviticas.dumplings.ui.nav.AppDialog.ForgotKeyPhrase
 import com.silviticas.dumplings.ui.nav.AppDialog.RestoreChrome
 import com.silviticas.dumplings.ui.nav.AppDialog.RestoreKeyPass
@@ -198,9 +199,9 @@ fun Dashboard(viewModel: BottomNavViewModel = hiltViewModel()) {
         AuthScreen(
             authMode = AuthMode.Login,
             confirmPin = null,
-            onLoginSuccess = { navigateFresh("interconnect") },
+            onLoginSuccess = { navigateFresh("homepage") },
             // 指纹成功去「全部」、PIN 成功去「平台」——两边不一致是现状，保持
-            onBiometricSuccess = { navigateFresh("home") },
+            onBiometricSuccess = { navigateFresh("default") },
             onGoToCreate = { navigateFresh("auth/create") },
             onGoToLogin = { navigateFresh("auth/login") },
             onGoToConfirm = { pin -> navigateFresh("auth/confirm/$pin") },
@@ -211,8 +212,8 @@ fun Dashboard(viewModel: BottomNavViewModel = hiltViewModel()) {
         AuthScreen(
             authMode = AuthMode.CreatePassword,
             confirmPin = null,
-            onLoginSuccess = { navigateFresh("interconnect") },
-            onBiometricSuccess = { navigateFresh("home") },
+            onLoginSuccess = { navigateFresh("homepage") },
+            onBiometricSuccess = { navigateFresh("default") },
             onGoToCreate = { navigateFresh("auth/create") },
             onGoToLogin = { navigateFresh("auth/login") },
             onGoToConfirm = { pin -> navigateFresh("auth/confirm/$pin") },
@@ -223,8 +224,8 @@ fun Dashboard(viewModel: BottomNavViewModel = hiltViewModel()) {
         AuthScreen(
             authMode = AuthMode.ConfirmPassword,
             confirmPin = entry.arguments?.getString("pin"),
-            onLoginSuccess = { navigateFresh("interconnect") },
-            onBiometricSuccess = { navigateFresh("home") },
+            onLoginSuccess = { navigateFresh("homepage") },
+            onBiometricSuccess = { navigateFresh("default") },
             onGoToCreate = { navigateFresh("auth/create") },
             onGoToLogin = { navigateFresh("auth/login") },
             onGoToConfirm = { pin -> navigateFresh("auth/confirm/$pin") },
@@ -232,7 +233,7 @@ fun Dashboard(viewModel: BottomNavViewModel = hiltViewModel()) {
       }
 
       composable(
-          route = "home?tag={tag}",
+          route = "default?tag={tag}",
           arguments =
               listOf(
                   navArgument("tag") {
@@ -244,13 +245,56 @@ fun Dashboard(viewModel: BottomNavViewModel = hiltViewModel()) {
             tag = entry.arguments?.getString("tag"),
             onOpenPrivacy = { navController.navigate("privacy") },
             onOpenAccountDetail = { id -> openAccountDetail(id, null, false) },
-            onClearTag = { navigateFresh("home") },
+            onClearTag = { navigateFresh("default") },
         )
       }
 
-      composable("interconnect") {
+      composable("homepage") {
         InterconnectScreen(
             onOpenAccountDetail = { id, provider -> openAccountDetail(id, provider, true) })
+      }
+
+      // 「互联」：按分类（WiFi / 支付 / API）归档，与主页的平台口径互相独立。
+      // 新增账户走三个独立的分类页，编辑走互联自己的表单，都不复用主页的编辑页。
+      composable("sorted") {
+        LinkageScreen(
+            onOpenAccount = { id -> navController.navigate("linkageForm?accountId=$id") },
+            onAddAccount = { category ->
+              navController.navigate("linkageForm?category=${category.key}")
+            }
+        )
+      }
+
+      composable(
+          route = "linkageForm?accountId={accountId}&category={category}",
+          arguments =
+              listOf(
+                  navArgument("accountId") {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                  },
+                  navArgument("category") {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                  }),
+          enterTransition = {
+            slideInVertically(
+                animationSpec = tween(durationMillis = 360, easing = FastOutSlowInEasing),
+            ) { fullHeight -> fullHeight / 8 } + fadeIn(animationSpec = tween(220))
+          },
+          popExitTransition = {
+            slideOutVertically(
+                animationSpec = tween(durationMillis = 300, easing = FastOutSlowInEasing),
+            ) { fullHeight -> fullHeight / 8 } + fadeOut(animationSpec = tween(200))
+          },
+      ) { entry ->
+        com.silviticas.dumplings.ui.linkage.LinkageFormScreen(
+            accountId = entry.arguments?.getString("accountId")?.toLongOrNull(),
+            category = entry.arguments?.getString("category"),
+            onBack = goBack,
+        )
       }
 
       composable("privacy") {
@@ -295,11 +339,12 @@ fun Dashboard(viewModel: BottomNavViewModel = hiltViewModel()) {
             ) { fullHeight -> fullHeight / 8 } + fadeOut(animationSpec = tween(200))
           },
       ) { entry ->
-        AccountDetailPage(
+        // 主页 / 账号共用的新表单（旧 AccountDetailPage 保留，随时可回滚）
+        com.silviticas.dumplings.ui.detail2.AccountFormScreen(
             id = entry.arguments?.getString("accountId")?.toLongOrNull(),
             provider = entry.arguments?.getString("provider"),
             onBack = goBack,
-            // 只有从「互联」页进来的才显示「作为上游账号」开关
+            // 只有从主页进来的才给「作为上游账号」开关
             allowAnchor = entry.arguments?.getBoolean("linked") == true,
         )
       }
@@ -325,7 +370,7 @@ fun Dashboard(viewModel: BottomNavViewModel = hiltViewModel()) {
     if (showNavSheet) {
       DashboardBottomSheet(
           viewModel = viewModel,
-          onTagSelected = { tag -> navController.navigate("home?tag=${Uri.encode(tag)}") },
+          onTagSelected = { tag -> navController.navigate("default?tag=${Uri.encode(tag)}") },
           onDismiss = { showNavSheet = false },
       )
     }

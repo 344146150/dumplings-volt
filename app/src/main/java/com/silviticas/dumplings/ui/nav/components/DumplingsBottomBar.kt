@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -38,7 +37,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,35 +44,39 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.silviticas.dumplings.R
-import com.silviticas.dumplings.ui.style.softShadow
 import com.silviticas.dumplings.ui.style.Palette
+import com.silviticas.dumplings.ui.style.softShadow
+import kotlinx.coroutines.launch
 
-/* 尺寸：整体比 2.5.0 大一档，和屏幕比例更协调 */
+/* 尺寸：四个 Tab 与加号挤在同一个胶囊里，所以比三 Tab 版本收一档 */
 private val DockShape = RoundedCornerShape(50)
 private val DockHeight = 70.dp
-private val PlusSize = 64.dp
-private val DockGap = 14.dp
-private val IndicatorSize = 56.dp
-private val DockIconSize = 24.dp
+private val DockIconSize = 22.dp
+private val IndicatorSize = 50.dp
+private val PlusSize = 48.dp
+private val PlusGap = 6.dp
+private val DockPaddingEnd = 8.dp
 
-/** 显示 Dock 的三个顶层页面路由（与 NavHost 中的路由一致） */
-private val bottomBarRoutes = setOf("home", "interconnect", "settings")
+/** 显示 Dock 的四个顶层页面路由（与 NavHost 中的路由一致） */
+private val bottomBarRoutes = setOf("homepage", "default", "sorted", "settings")
 
 /**
- * 底部 Dock。
+ * 底部 Dock：主页 / 账号 / 互联 / 设置，右侧加号并入同一块玻璃底。
  *
- * - 三 Tab 与右侧加号**共用一块**玻璃底，只有一层背景，杜绝分段 alpha 叠出来的竖线
+ * 三 Tab 时代加号是独立的一块方块，摆在胶囊外面；加到四格之后横向放不下，
+ * 就把它收进胶囊右端，做成一个深色圆钮——宽度按屏宽算死，360dp 的窄屏也不溢出。
+ *
+ * - 一整块玻璃底，只有一层背景，杜绝分段 alpha 叠出来的竖线
  * - 选中框用低阻尼 spring 滑到目标位（先冲过头再回正），不是线性平移
- * - 点任一 Tab 时 Dock 与右侧加号一起放大再回弹，两者是一个整体
- * - 宽度按屏宽三等分自适应，窄屏（360dp）也不会贴边溢出
+ * - 点任一 Tab 时 Dock 与加号一起放大再回弹，两者是一个整体
  *
  * 当前页以路由前缀（[currentRoute]，已去掉 query 参数）传入：
- * 只在三个 Dock 页上显示，二级页面沿用进入前的 Tab 高亮。
+ * 只在四个 Dock 页上显示，二级页面沿用进入前的 Tab 高亮。
  */
 @Composable
 fun DumplingsBottomBar(
@@ -84,10 +86,11 @@ fun DumplingsBottomBar(
 ) {
     var lastDockIndex by remember { mutableIntStateOf(0) }
     val selectedIndex = when (currentRoute) {
-        // 互换之后：0 号位是「平台」（原互联的内容），1 号位是「全部」（原主页的内容）
-        "interconnect" -> 0
-        "home" -> 1
-        "settings" -> 2
+        // 主页 = 平台聚合（原互联的内容），账号 = 全部列表，互联 = 分类归档
+        "homepage" -> 0
+        "default" -> 1
+        "sorted" -> 2
+        "settings" -> 3
         // 详情等二级页面沿用进入前的 Tab 高亮
         else -> lastDockIndex
     }
@@ -114,9 +117,9 @@ fun DumplingsBottomBar(
                 .padding(horizontal = 16.dp)
                 .padding(bottom = 26.dp)
         ) {
-            // 屏宽减去加号与间距后三等分，替代原来写死的 84dp
-            val dockWidth = maxWidth - PlusSize - DockGap
-            val itemWidth = dockWidth / 3
+            // 屏宽先扣掉加号那一格，剩下四等分给 Tab
+            val plusArea = PlusSize + PlusGap + DockPaddingEnd
+            val itemWidth = (maxWidth - plusArea) / 4
 
             val selectedOffset by animateDpAsState(
                 targetValue = itemWidth * selectedIndex + (itemWidth - IndicatorSize) / 2,
@@ -131,35 +134,32 @@ fun DumplingsBottomBar(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .height(DockHeight)
                     .graphicsLayer {
                         scaleX = pulse.value
                         scaleY = pulse.value
-                    },
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .width(dockWidth)
-                        .height(DockHeight)
-                        .softShadow(
-                            shape = DockShape,
-                            blur = 16.dp,
-                            spread = 0.dp,
-                            offsetY = 4.dp,
-                            color = Color(0x12101828)
-                        )
-                        .clip(DockShape)
-                        // 一整块玻璃底：只有这一层背景，不再按 Tab 分段
-                        .background(Color.White.copy(alpha = 0.66f))
-                        .background(
-                            Brush.verticalGradient(
-                                listOf(
-                                    Color(0x40FFFFFF),
-                                    Color(0x0DFFFFFF)
-                                )
+                    }
+                    .softShadow(
+                        shape = DockShape,
+                        blur = 16.dp,
+                        spread = 0.dp,
+                        offsetY = 4.dp,
+                        color = Color(0x12101828)
+                    )
+                    .clip(DockShape)
+                    // 一整块玻璃底：只有这一层背景，不再按 Tab 分段
+                    .background(Color.White.copy(alpha = 0.66f))
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                Color(0x40FFFFFF),
+                                Color(0x0DFFFFFF)
                             )
                         )
-                ) {
+                    ),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(modifier = Modifier.width(itemWidth * 4)) {
                     Box(
                         modifier = Modifier
                             .offset(x = selectedOffset)
@@ -175,7 +175,7 @@ fun DumplingsBottomBar(
                             .background(Color.White, CircleShape)
                     )
 
-                    Row(modifier = Modifier.fillMaxSize()) {
+                    Row(modifier = Modifier.fillMaxWidth()) {
                         DockAction(
                             modifier = Modifier.width(itemWidth),
                             selected = selectedIndex == 0,
@@ -183,7 +183,7 @@ fun DumplingsBottomBar(
                             label = "主页",
                             onClick = {
                                 breathe()
-                                onTabSelected("interconnect")
+                                onTabSelected("homepage")
                             }
                         )
                         DockAction(
@@ -193,12 +193,22 @@ fun DumplingsBottomBar(
                             label = "账号",
                             onClick = {
                                 breathe()
-                                onTabSelected("home")
+                                onTabSelected("default")
                             }
                         )
                         DockAction(
                             modifier = Modifier.width(itemWidth),
                             selected = selectedIndex == 2,
+                            icon = painterResource(id = R.drawable.ic_tab_connect),
+                            label = "互联",
+                            onClick = {
+                                breathe()
+                                onTabSelected("sorted")
+                            }
+                        )
+                        DockAction(
+                            modifier = Modifier.width(itemWidth),
+                            selected = selectedIndex == 3,
                             icon = painterResource(id = R.drawable.ic_tab_settings),
                             label = "设置",
                             onClick = {
@@ -209,28 +219,13 @@ fun DumplingsBottomBar(
                     }
                 }
 
-                Spacer(modifier = Modifier.width(DockGap))
+                Spacer(modifier = Modifier.width(PlusGap))
 
                 Box(
                     modifier = Modifier
                         .size(PlusSize)
-                        .softShadow(
-                            shape = DockShape,
-                            blur = 12.dp,
-                            spread = 1.dp,
-                            offsetY = 4.dp,
-                            color = Color(0x26101828)
-                        )
-                        .clip(DockShape)
-                        .background(Color.White.copy(alpha = 0.88f))
-                        .background(
-                            Brush.verticalGradient(
-                                listOf(
-                                    Color(0x3DFFFFFF),
-                                    Color(0x0AFFFFFF)
-                                )
-                            )
-                        )
+                        .clip(CircleShape)
+                        .background(Palette.Cta)
                         .testTag("btnAdd")
                         .clickable { onAddAccount() },
                     contentAlignment = Alignment.Center
@@ -238,10 +233,12 @@ fun DumplingsBottomBar(
                     Icon(
                         imageVector = Icons.Rounded.Add,
                         contentDescription = "添加",
-                        modifier = Modifier.size(28.dp),
-                        tint = Palette.FabIcon
+                        modifier = Modifier.size(24.dp),
+                        tint = Color.White
                     )
                 }
+
+                Spacer(modifier = Modifier.width(DockPaddingEnd))
             }
         }
     }
@@ -289,14 +286,13 @@ private fun DockAction(
             tint = tint
         )
 
-        Spacer(modifier = Modifier.height(4.dp))
-
         Text(
             text = label,
-            fontSize = 13.sp,
+            fontSize = 11.sp,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
             color = tint,
-            maxLines = 1
+            maxLines = 1,
+            modifier = Modifier.padding(top = 3.dp)
         )
     }
 }
