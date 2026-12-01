@@ -1,6 +1,7 @@
 package com.silviticas.dumplings.ui.auth
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -49,16 +50,11 @@ import com.silviticas.common.utils.setDumplingsPassword
 import com.silviticas.dumplings.R
 import com.silviticas.dumplings.ui.auth.components.BiometricPrompt
 import com.silviticas.dumplings.ui.nav.LocalUserSettings
-import com.silviticas.dumplings.ui.redux.actions.NavigationAction
-import com.silviticas.dumplings.ui.redux.states.AuthState
-import com.silviticas.dumplings.ui.redux.states.HomeState
-import com.silviticas.dumplings.ui.redux.states.InterconnectState
 import com.silviticas.dumplings.ui.style.GlassBackdrop
 import com.silviticas.dumplings.ui.style.GlassTextField
 import com.silviticas.dumplings.ui.style.PIN_LENGTH
 import com.silviticas.dumplings.ui.style.PinDots
 import com.silviticas.dumplings.ui.style.PinKeypad
-import org.reduxkotlin.compose.rememberDispatcher
 import com.silviticas.dumplings.ui.style.Palette
 
 /** 合法锁密码：固定 6 位数字 */
@@ -66,6 +62,16 @@ private val PIN_PATTERN = Regex("^\\d{$PIN_LENGTH}$")
 
 /** 指纹连续失败到这个次数就让位给数字密码 */
 private const val BIOMETRIC_FAIL_LIMIT = 5
+
+/**
+ * 应用锁界面的三种形态（原 AuthState 去 ScreenState 化）。
+ * 各形态对应一条独立路由，由 NavHost 按 route 传入。
+ */
+enum class AuthMode(@StringRes val title: Int, @StringRes val description: Int?) {
+    Login(R.string.login_to_enter_keypass, null),
+    CreatePassword(R.string.create_password, R.string.create_password_description),
+    ConfirmPassword(R.string.confirm_password, R.string.confirm_password_description)
+}
 
 /**
  * 应用锁界面。
@@ -76,17 +82,24 @@ private const val BIOMETRIC_FAIL_LIMIT = 5
  * - 旧版密码迁移：先用原密码登录一次，随后强制设置 6 位数字
  */
 @Composable
-fun AuthScreen(state: AuthState) {
+fun AuthScreen(
+    authMode: AuthMode,
+    confirmPin: String?,
+    onLoginSuccess: () -> Unit,
+    onBiometricSuccess: () -> Unit,
+    onGoToCreate: () -> Unit,
+    onGoToLogin: () -> Unit,
+    onGoToConfirm: (String) -> Unit
+) {
     val userSettings = LocalUserSettings.current
-    val dispatchAction = rememberDispatcher()
     val context = LocalContext.current
 
     val storedPassword = userSettings.keyPassPassword
     // 旧版本允许任意长度字符串，这类密码没法在数字键盘上敲，只能走一次迁移
     val isLegacyPassword = !storedPassword.isNullOrBlank() && !PIN_PATTERN.matches(storedPassword)
-    val isMigrating = isLegacyPassword && state is AuthState.CreatePassword
+    val isMigrating = isLegacyPassword && authMode == AuthMode.CreatePassword
 
-    var pin by rememberSaveable(state) { mutableStateOf("") }
+    var pin by rememberSaveable { mutableStateOf("") }
     var legacyInput by rememberSaveable { mutableStateOf("") }
     var errorRes by rememberSaveable { mutableStateOf<Int?>(null) }
     var shakeTrigger by rememberSaveable { mutableIntStateOf(0) }
@@ -97,8 +110,8 @@ fun AuthScreen(state: AuthState) {
     // 首次判定完成前先不画键盘，避免"登录"闪一下又被换成"创建密码"
     var decidable by remember { mutableStateOf(false) }
 
-    BackHandler(state is AuthState.ConfirmPassword) {
-        dispatchAction(NavigationAction(AuthState.CreatePassword, true))
+    BackHandler(authMode == AuthMode.ConfirmPassword) {
+        onGoToCreate()
     }
 
     /**
@@ -111,21 +124,21 @@ fun AuthScreen(state: AuthState) {
     LaunchedEffect(Unit) {
         when {
             // 没有密码（含空串），却落在解锁态 → 切到设置密码
-            storedPassword.isNullOrBlank() && state is AuthState.Login ->
-                dispatchAction(NavigationAction(AuthState.CreatePassword, true))
+            storedPassword.isNullOrBlank() && authMode == AuthMode.Login ->
+                onGoToCreate()
 
             // 已经有密码，却落在设置态（旧密码迁移路径除外） → 切回解锁
             !storedPassword.isNullOrBlank() &&
-                state is AuthState.CreatePassword &&
+                authMode == AuthMode.CreatePassword &&
                 !isMigrating ->
-                dispatchAction(NavigationAction(AuthState.Login, true))
+                onGoToLogin()
         }
         decidable = true
     }
 
     // 开启指纹后，登录态一进来就弹，不用用户自己点
-    LaunchedEffect(state, isLegacyPassword, storedPassword) {
-        if (state is AuthState.Login &&
+    LaunchedEffect(authMode, isLegacyPassword, storedPassword) {
+        if (authMode == AuthMode.Login &&
             !isLegacyPassword &&
             userSettings.isBiometricEnable &&
             !biometricSuppressed &&
@@ -138,7 +151,7 @@ fun AuthScreen(state: AuthState) {
     // 系统把弹窗撤销后（切后台、锁屏、来电），人回到前台时补弹一次。
     // 只由 ON_RESUME 触发，同一段前台的重复取消不会造成连环弹窗。
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-        if (state is AuthState.Login &&
+        if (authMode == AuthMode.Login &&
             !isLegacyPassword &&
             userSettings.isBiometricEnable &&
             !biometricSuppressed &&
@@ -153,10 +166,10 @@ fun AuthScreen(state: AuthState) {
     LaunchedEffect(pin) {
         if (pin.length != PIN_LENGTH) return@LaunchedEffect
 
-        when (val current = state) {
-            is AuthState.Login -> {
+        when (authMode) {
+            AuthMode.Login -> {
                 if (pin == storedPassword) {
-                    dispatchAction(NavigationAction(InterconnectState(), true))
+                    onLoginSuccess()
                 } else {
                     errorRes = R.string.incorrect_password
                     shakeTrigger += 1
@@ -164,15 +177,15 @@ fun AuthScreen(state: AuthState) {
                 }
             }
 
-            is AuthState.CreatePassword -> {
+            AuthMode.CreatePassword -> {
                 errorRes = null
-                dispatchAction(NavigationAction(AuthState.ConfirmPassword(pin), true))
+                onGoToConfirm(pin)
             }
 
-            is AuthState.ConfirmPassword -> {
-                if (pin == current.password) {
+            AuthMode.ConfirmPassword -> {
+                if (pin == confirmPin) {
                     context.setDumplingsPassword(pin)
-                    dispatchAction(NavigationAction(InterconnectState(), true))
+                    onLoginSuccess()
                 } else {
                     errorRes = R.string.password_no_match
                     shakeTrigger += 1
@@ -210,7 +223,7 @@ fun AuthScreen(state: AuthState) {
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = stringResource(id = state.title),
+                    text = stringResource(id = authMode.title),
                     fontFamily = FontFamily.SansSerif,
                     fontWeight = FontWeight.Bold,
                     fontSize = 26.sp,
@@ -222,10 +235,10 @@ fun AuthScreen(state: AuthState) {
 
                 val subtitle = when {
                     isMigrating -> stringResource(id = R.string.auth_migrate_hint)
-                    state is AuthState.Login && isLegacyPassword ->
+                    authMode == AuthMode.Login && isLegacyPassword ->
                         stringResource(id = R.string.auth_legacy_hint)
-                    state is AuthState.Login -> stringResource(id = R.string.auth_pin_hint)
-                    else -> state.description?.let { stringResource(id = it) }
+                    authMode == AuthMode.Login -> stringResource(id = R.string.auth_pin_hint)
+                    else -> authMode.description?.let { stringResource(id = it) }
                 }
                 if (subtitle != null) {
                     Text(
@@ -239,7 +252,7 @@ fun AuthScreen(state: AuthState) {
 
                 Spacer(modifier = Modifier.height(34.dp))
 
-                if (state is AuthState.Login && isLegacyPassword) {
+                if (authMode == AuthMode.Login && isLegacyPassword) {
                     // 旧密码只能用文本框，输入一次完成身份确认
                     GlassTextField(
                         label = stringResource(id = R.string.password),
@@ -257,9 +270,7 @@ fun AuthScreen(state: AuthState) {
                             if (legacyInput == storedPassword) {
                                 legacyInput = ""
                                 errorRes = null
-                                dispatchAction(
-                                    NavigationAction(AuthState.CreatePassword, true)
-                                )
+                                onGoToCreate()
                             } else {
                                 errorRes = R.string.incorrect_password
                                 shakeTrigger += 1
@@ -292,7 +303,7 @@ fun AuthScreen(state: AuthState) {
                 }
             }
 
-            if (!(state is AuthState.Login && isLegacyPassword)) {
+            if (!(authMode == AuthMode.Login && isLegacyPassword)) {
                 Box(
                     modifier = Modifier.fillMaxWidth(),
                     contentAlignment = Alignment.Center
@@ -318,7 +329,7 @@ fun AuthScreen(state: AuthState) {
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                if (state is AuthState.Login &&
+                if (authMode == AuthMode.Login &&
                     !isLegacyPassword &&
                     userSettings.isBiometricEnable &&
                     biometricFailCount < BIOMETRIC_FAIL_LIMIT
@@ -340,7 +351,7 @@ fun AuthScreen(state: AuthState) {
                             fontSize = 14.sp
                         )
                     }
-                } else if (biometricFailCount >= BIOMETRIC_FAIL_LIMIT && state is AuthState.Login) {
+                } else if (biometricFailCount >= BIOMETRIC_FAIL_LIMIT && authMode == AuthMode.Login) {
                     Text(
                         text = stringResource(id = R.string.auth_biometric_locked),
                         color = Palette.TextTertiary,
@@ -352,12 +363,12 @@ fun AuthScreen(state: AuthState) {
             Spacer(modifier = Modifier.height(10.dp))
         }
 
-        if (state is AuthState.ConfirmPassword) {
+        if (authMode == AuthMode.ConfirmPassword) {
             // 确认阶段给一个回退入口，避免输错第一遍后卡死
             TextButton(
                 modifier = Modifier.align(Alignment.TopStart),
                 onClick = {
-                    dispatchAction(NavigationAction(AuthState.CreatePassword, true))
+                    onGoToCreate()
                 }
             ) {
                 Text(
@@ -371,6 +382,7 @@ fun AuthScreen(state: AuthState) {
         BiometricPrompt(
             show = showBiometric,
             failLimit = BIOMETRIC_FAIL_LIMIT,
+            onAuthenticated = onBiometricSuccess,
             onFailLimitReached = {
                 biometricFailCount = BIOMETRIC_FAIL_LIMIT
                 showBiometric = false

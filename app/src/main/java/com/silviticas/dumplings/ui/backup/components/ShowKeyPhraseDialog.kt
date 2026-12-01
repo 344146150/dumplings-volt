@@ -14,11 +14,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.silviticas.common.utils.backupAccounts
 import com.silviticas.dumplings.R
-import com.silviticas.dumplings.ui.redux.actions.Action
-import com.silviticas.dumplings.ui.redux.actions.CopyToClipboard
-import com.silviticas.dumplings.ui.redux.actions.ToastAction
+import com.silviticas.dumplings.ui.commonComponents.copyToClipboard
+import com.silviticas.dumplings.ui.commonComponents.showToast
 import com.silviticas.dumplings.ui.settings.MySettingsViewModel
-import org.reduxkotlin.compose.rememberTypedDispatcher
 
 @Composable
 fun ShowKeyPhraseDialog(
@@ -30,8 +28,6 @@ fun ShowKeyPhraseDialog(
     if (selectedDirectory == null) {
         return
     }
-
-    val dispatchAction = rememberTypedDispatcher<Action>()
 
     val context = LocalContext.current
     val (backupInfo, setBackupInfo) = remember {
@@ -57,7 +53,7 @@ fun ShowKeyPhraseDialog(
         )
         if (localBackupInfo == null) {
             // 目录里建不出文件（权限被收回、Provider 拒绝等）时以前是静默"成功"，这里如实报错
-            dispatchAction(ToastAction(R.string.backup_failed))
+            context.showToast(R.string.backup_failed)
             onYesClicked()
             return@LaunchedEffect
         }
@@ -81,7 +77,8 @@ fun ShowKeyPhraseDialog(
                     Column {
                         Text(text = stringResource(id = R.string.copy_keypharse_msg))
                         TextButton(onClick = {
-                            dispatchAction(CopyToClipboard(info.second))
+                            context.copyToClipboard(info.second)
+                            context.showToast(R.string.copied_to_clipboard)
                         }) {
                             Text(text = info.second)
                         }
@@ -91,7 +88,7 @@ fun ShowKeyPhraseDialog(
             // 提示必须放在 effect 里：写在 composition 里的话，页面上任何一次状态变化都会重放一遍 toast；
             // 同时要顺手关掉对话框，否则 dialog 一直是 ShowKeyphrase，下次点"创建备份"状态不变、什么都不会发生。
             LaunchedEffect(info) {
-                dispatchAction(ToastAction(R.string.backup_completed))
+                context.showToast(R.string.backup_completed)
                 onYesClicked()
             }
         }

@@ -10,12 +10,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -38,11 +36,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.silviticas.common.data.AccountModel
-import com.silviticas.dumplings.ui.redux.actions.NavigationAction
-import com.silviticas.dumplings.ui.redux.states.AccountDetailState
 import com.silviticas.dumplings.ui.style.Palette
 import kotlinx.coroutines.launch
-import org.reduxkotlin.compose.rememberDispatcher
 
 /**
  * 标签色板：莫兰迪（低饱和、灰调），固定 5 个。
@@ -92,6 +87,8 @@ private fun buildSections(accounts: List<AccountModel>): List<Section> {
 /**
  * 「全部」页的账号列表：按站点首字母分组，右侧一列字母胶囊做定位。
  *
+ * 排他归属：子账户不出现在这个列表里（查询层已过滤，搜索也不例外），
+ * 只能在所属父账户的详情页内查看、编辑、解绑，所以这里不再有展开下游的交互。
  * [onClick] 由调用方决定跳转，这里不直接依赖导航。
  */
 @Composable
@@ -140,7 +137,10 @@ fun GroupedAccountList(
                     )
                 }
                 items(section.accounts, key = { "acc-${it.id}" }) { account ->
-                    AccountCard(account = account) { onClick(account) }
+                    AccountCard(
+                        account = account,
+                        onOpenAccount = onClick
+                    )
                 }
             }
             // 底部计数：只算「全部」里的普通账户，平台账户和隐私账户不在其中
@@ -227,9 +227,17 @@ private fun LetterRail(
     }
 }
 
-/** 一张账号卡：标题 / 账号 / 标签。备注不在这里出现（按需求）。 */
+/**
+ * 一张账号卡：标题 / 账号 / 标签。备注不在这里出现（按需求）。
+ *
+ * 排他归属后子账户不进全局列表，卡片上也就没有下游数量与展开交互了；
+ * 子账户在所属父账户的详情页里收纳。
+ */
 @Composable
-private fun AccountCard(account: AccountModel, onClick: () -> Unit) {
+private fun AccountCard(
+    account: AccountModel,
+    onOpenAccount: (AccountModel) -> Unit
+) {
     val title = account.title?.takeIf { it.isNotBlank() } ?: account.username.orEmpty()
     val secondary = account.username?.takeIf { it.isNotBlank() && it != title }
     val tags = account.tags?.split(',')
@@ -242,31 +250,43 @@ private fun AccountCard(account: AccountModel, onClick: () -> Unit) {
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
             .background(Color.White)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 11.dp)
     ) {
-        Text(
-            text = title,
-            fontSize = 15.sp,
-            color = Palette.TextPrimary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        if (secondary != null) {
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = secondary,
-                fontSize = 12.sp,
-                color = Palette.TextSecondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-        if (tags.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(7.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                tags.take(3).forEach { tag ->
-                    TagChip(tag)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { onOpenAccount(account) }
+                .padding(vertical = 11.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 14.dp)
+            ) {
+                Text(
+                    text = title,
+                    fontSize = 15.sp,
+                    color = Palette.TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (secondary != null) {
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = secondary,
+                        fontSize = 12.sp,
+                        color = Palette.TextSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                if (tags.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(7.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        tags.take(3).forEach { tag ->
+                            TagChip(tag)
+                        }
+                    }
                 }
             }
         }

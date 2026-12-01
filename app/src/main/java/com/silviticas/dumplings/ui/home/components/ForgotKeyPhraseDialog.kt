@@ -12,29 +12,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.silviticas.dumplings.R
-import com.silviticas.dumplings.ui.redux.actions.Action
-import com.silviticas.dumplings.ui.redux.actions.UpdateDialogAction
-import com.silviticas.dumplings.ui.redux.states.ValidateKeyPhrase
-import org.reduxkotlin.compose.rememberTypedDispatcher
 
+/**
+ * 忘记密钥短语提示弹窗。
+ * 原实现里关闭与确认都会切回「校验密钥短语」弹窗，这里保持一致。
+ */
 @Composable
-fun ForgotKeyPhraseDialog() {
-    val dispatchAction = rememberTypedDispatcher<Action>()
-
-    val hideDialog: () -> Unit = {
-        dispatchAction(UpdateDialogAction(ValidateKeyPhrase))
-    }
-
+fun ForgotKeyPhraseDialog(onBackToValidate: () -> Unit) {
     AlertDialog(
         onDismissRequest = {
-            hideDialog()
+            onBackToValidate()
         },
         title = {
             Text(text = stringResource(id = R.string.forgot_keyphrase))
         },
         confirmButton = {
             TextButton(onClick = {
-                hideDialog()
+                onBackToValidate()
             }) {
                 Text(text = stringResource(id = R.string.got_it))
             }

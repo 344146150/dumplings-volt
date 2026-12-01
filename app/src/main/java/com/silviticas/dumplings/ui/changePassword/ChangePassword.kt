@@ -38,16 +38,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.silviticas.common.utils.setDumplingsPassword
 import com.silviticas.dumplings.R
+import com.silviticas.dumplings.ui.commonComponents.showToast
 import com.silviticas.dumplings.ui.nav.LocalUserSettings
-import com.silviticas.dumplings.ui.redux.actions.Action
-import com.silviticas.dumplings.ui.redux.actions.GoBackAction
-import com.silviticas.dumplings.ui.redux.actions.ToastAction
-import com.silviticas.dumplings.ui.redux.states.ChangeAppPasswordState
 import com.silviticas.dumplings.ui.style.GlassBackdrop
 import com.silviticas.dumplings.ui.style.PIN_LENGTH
 import com.silviticas.dumplings.ui.style.PinDots
 import com.silviticas.dumplings.ui.style.PinKeypad
-import org.reduxkotlin.compose.rememberTypedDispatcher
 import com.silviticas.dumplings.ui.style.Palette
 
 private const val STEP_CURRENT = 0
@@ -61,8 +57,7 @@ private const val STEP_CONFIRM = 2
  * 当前密码 → 新密码 → 再输一遍新密码。每步输满自动进下一步。
  */
 @Composable
-fun ChangePassword(state: ChangeAppPasswordState) {
-    val dispatchAction = rememberTypedDispatcher<Action>()
+fun ChangePassword(onBack: () -> Unit) {
     val context = LocalContext.current
     val userSettings = LocalUserSettings.current
 
@@ -113,8 +108,8 @@ fun ChangePassword(state: ChangeAppPasswordState) {
             else -> {
                 if (pin == newPin) {
                     context.setDumplingsPassword(pin)
-                    dispatchAction(ToastAction(R.string.password_change_success))
-                    dispatchAction(GoBackAction)
+                    context.showToast(R.string.password_change_success)
+                    onBack()
                 } else {
                     errorRes = R.string.password_no_match
                     shakeTrigger += 1
@@ -143,7 +138,7 @@ fun ChangePassword(state: ChangeAppPasswordState) {
                 TextButton(
                     onClick = {
                         when (step) {
-                            STEP_CURRENT -> dispatchAction(GoBackAction)
+                            STEP_CURRENT -> onBack()
                             STEP_NEW -> {
                                 step = STEP_CURRENT
                                 pin = ""

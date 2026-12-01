@@ -2,8 +2,7 @@ package com.silviticas.dumplings.importer
 
 import android.net.Uri
 import com.silviticas.dumplings.R
-import com.silviticas.dumplings.ui.redux.actions.Action
-import com.silviticas.dumplings.ui.redux.actions.UpdateDialogAction
+import com.silviticas.dumplings.ui.nav.AppDialog
 
 class KeyPassAccountImporter : AccountsImporter {
     override fun getImporterTitle(): Int {
@@ -16,9 +15,7 @@ class KeyPassAccountImporter : AccountsImporter {
         return "*/*"
     }
 
-    override fun readFileGetAction(
-        file: Uri
-    ): Action {
-        return UpdateDialogAction(com.silviticas.dumplings.ui.redux.states.RestoreKeyPassBackupState(file))
+    override fun readFileGetDialog(file: Uri): AppDialog {
+        return AppDialog.RestoreKeyPass(file)
     }
 }

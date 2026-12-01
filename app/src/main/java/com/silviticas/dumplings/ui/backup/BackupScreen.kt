@@ -4,26 +4,21 @@ import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.silviticas.common.utils.canUserAccessBackupDirectory
 import com.silviticas.common.utils.clearBackupKey
@@ -34,25 +29,18 @@ import com.silviticas.common.utils.updateLastKeyPhraseEnterTime
 import com.silviticas.dumplings.R
 import com.silviticas.dumplings.ui.backup.components.BackSettingOptions
 import com.silviticas.dumplings.ui.backup.components.BackupDialogs
-import com.silviticas.dumplings.ui.commonComponents.DefaultBottomAppBar
 import com.silviticas.dumplings.ui.commonComponents.DefaultTopAppBar
 import com.silviticas.dumplings.ui.nav.LocalUserSettings
-import com.silviticas.dumplings.ui.redux.actions.Action
-import com.silviticas.dumplings.ui.redux.actions.GoBackAction
-import com.silviticas.dumplings.ui.redux.actions.StateUpdateAction
-import com.silviticas.dumplings.ui.redux.states.BackupScreenState
-import com.silviticas.dumplings.ui.redux.states.SelectKeyphraseType
-import com.silviticas.dumplings.ui.redux.states.ShowKeyphrase
 import kotlinx.coroutines.launch
-import org.reduxkotlin.compose.rememberTypedDispatcher
 
 @Composable
-fun BackupScreen(state: BackupScreenState) {
+fun BackupScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val userSettings = LocalUserSettings.current
     val coroutineScope = rememberCoroutineScope()
 
-    val dispatchAction = rememberTypedDispatcher<Action>()
+    // 本页状态自持（原 redux ScreenState 改为页面本地状态），整份替换
+    var state by remember { mutableStateOf(BackupUiState()) }
 
     val launcher = rememberLauncherForActivityResult(DumplingsBackupDirectoryPick()) {
         if (it == null) {
@@ -70,18 +58,14 @@ fun BackupScreen(state: BackupScreenState) {
             } else {
                 SelectKeyphraseType
             }
-            dispatchAction(
-                StateUpdateAction(
-                    state.copy(
-                        backupDirectory = it,
-                        dialog = dialog
-                    )
-                )
+            state = state.copy(
+                backupDirectory = it,
+                dialog = dialog
             )
         }
     }
 
-    LaunchedEffect(key1 = state, block = {
+    LaunchedEffect(state) {
         state.backupDirectory?.let {
             context.setBackupDirectory(it.toString())
         }
@@ -91,18 +75,18 @@ fun BackupScreen(state: BackupScreenState) {
         state.overrideAutoBackup?.let {
             context.setOverrideAutoBackup(it)
         }
-    })
+    }
 
-    LaunchedEffect(key1 = state.isBackupEnabled, block = {
+    LaunchedEffect(state.isBackupEnabled) {
         state.isBackupEnabled?.let {
             if (it.not()) {
                 context.clearBackupKey()
             }
             context.updateLastKeyPhraseEnterTime(System.currentTimeMillis())
         }
-    })
+    }
 
-    LaunchedEffect(key1 = Unit, block = {
+    LaunchedEffect(Unit) {
         val isBackupEnabled = (
             context.canUserAccessBackupDirectory() && (userSettings.isKeyPresent())
             )
@@ -114,21 +98,22 @@ fun BackupScreen(state: BackupScreenState) {
         val backupDirectory =
             if (userSettings.backupDirectory != null) Uri.parse(userSettings.backupDirectory) else null
 
-        dispatchAction(
-            StateUpdateAction(
-                state.copy(
-                    isBackupEnabled = isBackupEnabled,
-                    isAutoBackupEnabled = isAutoBackupEnabled,
-                    overrideAutoBackup = overrideAutoBackup,
-                    lastBackupTime = lastBackupTime,
-                    backupDirectory = backupDirectory
-                )
-            )
+        state = state.copy(
+            isBackupEnabled = isBackupEnabled,
+            isAutoBackupEnabled = isAutoBackupEnabled,
+            overrideAutoBackup = overrideAutoBackup,
+            lastBackupTime = lastBackupTime,
+            backupDirectory = backupDirectory
         )
-    })
+    }
 
     Scaffold(topBar = {
-        DefaultTopAppBar(showBackButton = true, title = R.string.credentials_backups, subtitle = R.string.backup_screen_desc)
+        DefaultTopAppBar(
+            showBackButton = true,
+            title = R.string.credentials_backups,
+            subtitle = R.string.backup_screen_desc,
+            onBack = onBack
+        )
     }) { contentPadding ->
         Surface(modifier = Modifier.padding(contentPadding).fillMaxSize()) {
             Column(
@@ -140,7 +125,7 @@ fun BackupScreen(state: BackupScreenState) {
 
                 // Backup Settings Options
                 BackSettingOptions(state, updatedState = {
-                    dispatchAction(StateUpdateAction(it))
+                    state = it
                 }) {
                     launcher.launch(arrayOf())
                 }
@@ -149,6 +134,6 @@ fun BackupScreen(state: BackupScreenState) {
     }
 
     BackupDialogs(state = state) {
-        dispatchAction(StateUpdateAction(it))
+        state = it
     }
 }

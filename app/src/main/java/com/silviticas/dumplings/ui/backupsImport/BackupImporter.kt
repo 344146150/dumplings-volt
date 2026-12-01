@@ -15,11 +15,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -36,23 +34,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.silviticas.dumplings.ui.style.DumplingsIcons
-import com.silviticas.common.data.AccountModel
 import com.silviticas.dumplings.R
 import com.silviticas.dumplings.importer.AccountsImporter
 import com.silviticas.dumplings.importer.AutoCsvImporter
 import com.silviticas.dumplings.importer.KeyPassAccountImporter
-import com.silviticas.dumplings.ui.commonComponents.DefaultBottomAppBar
 import com.silviticas.dumplings.ui.commonComponents.DefaultTopAppBar
-import com.silviticas.dumplings.ui.home.DashboardViewModel
-import com.silviticas.dumplings.ui.redux.actions.Action
-import com.silviticas.dumplings.ui.redux.actions.StateUpdateAction
-import com.silviticas.dumplings.ui.redux.states.BackupImporterState
+import com.silviticas.dumplings.ui.nav.AppDialog
 import com.silviticas.dumplings.ui.settings.OpenKeyPassBackup
-import org.reduxkotlin.compose.rememberTypedDispatcher
 
 // Define import option data structure
 data class ImportOption(
@@ -79,50 +70,45 @@ private fun getImportOptions(): List<ImportOption> {
     )
 }
 
+/**
+ * 导入备份页。
+ *
+ * 选中的 importer 与挑选的文件都留在本页状态里；文件确定后把要弹的恢复弹窗
+ * 通过 [onShowDialog] 交给根组合渲染（原 UpdateDialogAction 全局槽位的等价通路）。
+ */
 @Composable
-fun BackupImporter(state: BackupImporterState, mViewModel: DashboardViewModel = hiltViewModel()) {
+fun BackupImporter(onShowDialog: (AppDialog) -> Unit) {
     val (result, setResult) = remember { mutableStateOf<Uri?>(null) }
+    var selectedImported by remember { mutableStateOf<AccountsImporter?>(null) }
     var isLoading by remember { mutableStateOf(false) }
 
-    val dispatchAction = rememberTypedDispatcher<Action>()
-
-    val (restoredAccounts, setRestoredAccounts) = remember {
-        mutableStateOf<List<AccountModel>?>(
-            listOf()
-        )
-    }
-
     val launcher =
-        rememberLauncherForActivityResult(OpenKeyPassBackup(state.selectedImported)) {
+        rememberLauncherForActivityResult(OpenKeyPassBackup(selectedImported)) {
             setResult(it)
             if (it == null) {
-                dispatchAction(StateUpdateAction(state.copy(selectedImported = null)))
+                selectedImported = null
             }
         }
 
     // Get import options list with icons and colors
     val importOptions = getImportOptions()
 
-    LaunchedEffect(key1 = restoredAccounts, block = {
-        if (restoredAccounts?.isNotEmpty() == true) {
-            isLoading = true
-            mViewModel.restoreBackup(restoredAccounts)
-            isLoading = false
-            setRestoredAccounts(null)
-        }
-    })
-
-    LaunchedEffect(key1 = state.selectedImported, block = {
-        state.selectedImported?.let {
+    LaunchedEffect(selectedImported, block = {
+        selectedImported?.let {
             isLoading = true
             launcher.launch(arrayOf())
         }
     })
 
-    result?.let {
-        state.selectedImported?.readFileGetAction(result)?.let { it1 ->
+    // 文件选定：交给 importer 生成恢复弹窗，本页状态复位以便下次再选同一个 importer
+    LaunchedEffect(result, selectedImported) {
+        val uri = result
+        val importer = selectedImported
+        if (uri != null && importer != null) {
             isLoading = false
-            dispatchAction(it1)
+            setResult(null)
+            selectedImported = null
+            onShowDialog(importer.readFileGetDialog(uri))
         }
     }
 
@@ -176,7 +162,7 @@ fun BackupImporter(state: BackupImporterState, mViewModel: DashboardViewModel = 
                         ImportOptionCard(
                             option = option,
                             onClick = {
-                                dispatchAction(StateUpdateAction(state = state.copy(selectedImported = option.importer)))
+                                selectedImported = option.importer
                             }
                         )
                     }

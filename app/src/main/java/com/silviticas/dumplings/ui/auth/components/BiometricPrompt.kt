@@ -16,12 +16,8 @@ import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.silviticas.dumplings.R
-import com.silviticas.dumplings.ui.redux.actions.Action
-import com.silviticas.dumplings.ui.redux.actions.NavigationAction
-import com.silviticas.dumplings.ui.redux.actions.ToastActionStr
-import com.silviticas.dumplings.ui.redux.states.HomeState
+import com.silviticas.dumplings.ui.commonComponents.showToast
 import kotlinx.coroutines.suspendCancellableCoroutine
-import org.reduxkotlin.compose.rememberTypedDispatcher
 import kotlin.coroutines.resume
 
 /**
@@ -30,12 +26,14 @@ import kotlin.coroutines.resume
  * 外观由系统决定，改不了；这里只控制四件事：什么时候弹、失败怎么计数、
  * 满 [failLimit] 次后主动撤下、以及**哪些系统回调不该弹提示**。
  *
+ * @param onAuthenticated 验证成功时回调，调用方据此进入主页
  * @param onFailLimitReached 连续不匹配达到上限时回调，调用方据此降到数字密码
  * @param onCanceledByUser 用户主动点「取消」时回调，调用方据此不再自动重弹
  */
 @Composable
 fun BiometricPrompt(
     show: Boolean,
+    onAuthenticated: () -> Unit,
     onDismiss: () -> Unit,
     failLimit: Int = 5,
     onFailLimitReached: () -> Unit = {},
@@ -46,7 +44,6 @@ fun BiometricPrompt(
     }
 
     val context = LocalContext.current
-    val dispatch = rememberTypedDispatcher<Action>()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
 
     val promptHolder = remember { mutableStateOf<SystemBiometricPrompt?>(null) }
@@ -102,10 +99,8 @@ fun BiometricPrompt(
                         SystemBiometricPrompt.ERROR_LOCKOUT_PERMANENT -> {
                             onDismiss()
                             onFailLimitReached()
-                            dispatch(
-                                ToastActionStr(
-                                    context.getString(R.string.biometric_lockout_fallback)
-                                )
+                            context.showToast(
+                                context.getString(R.string.biometric_lockout_fallback)
                             )
                         }
 
@@ -120,10 +115,8 @@ fun BiometricPrompt(
 
                         else -> {
                             onDismiss()
-                            dispatch(
-                                ToastActionStr(
-                                    context.getString(R.string.authentication_error, errString)
-                                )
+                            context.showToast(
+                                context.getString(R.string.authentication_error, errString)
                             )
                         }
                     }
@@ -133,7 +126,7 @@ fun BiometricPrompt(
                     result: SystemBiometricPrompt.AuthenticationResult
                 ) {
                     super.onAuthenticationSucceeded(result)
-                    dispatch(NavigationAction(HomeState(), true))
+                    onAuthenticated()
                 }
 
                 override fun onAuthenticationFailed() {

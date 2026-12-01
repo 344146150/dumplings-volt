@@ -28,8 +28,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -40,32 +38,20 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.silviticas.dumplings.ui.style.DumplingsIcons
-import com.silviticas.dumplings.ui.nav.BottomNavViewModel
-import com.silviticas.dumplings.ui.redux.actions.NavigationAction
-import com.silviticas.dumplings.ui.redux.selectState
-import com.silviticas.dumplings.ui.redux.states.AccountDetailState
 import com.silviticas.dumplings.R
-import com.silviticas.dumplings.ui.redux.states.HomeState
-import com.silviticas.dumplings.ui.redux.states.InterconnectState
 import com.silviticas.dumplings.ui.style.softShadow
-import com.silviticas.dumplings.ui.redux.states.DumplingsState
-import com.silviticas.dumplings.ui.redux.states.ScreenState
-import com.silviticas.dumplings.ui.redux.states.SettingsState
-import kotlinx.coroutines.launch
-import org.reduxkotlin.compose.rememberDispatcher
 import com.silviticas.dumplings.ui.style.Palette
 
 /* 尺寸：整体比 2.5.0 大一档，和屏幕比例更协调 */
@@ -76,6 +62,9 @@ private val DockGap = 14.dp
 private val IndicatorSize = 56.dp
 private val DockIconSize = 24.dp
 
+/** 显示 Dock 的三个顶层页面路由（与 NavHost 中的路由一致） */
+private val bottomBarRoutes = setOf("home", "interconnect", "settings")
+
 /**
  * 底部 Dock。
  *
@@ -83,28 +72,27 @@ private val DockIconSize = 24.dp
  * - 选中框用低阻尼 spring 滑到目标位（先冲过头再回正），不是线性平移
  * - 点任一 Tab 时 Dock 与右侧加号一起放大再回弹，两者是一个整体
  * - 宽度按屏宽三等分自适应，窄屏（360dp）也不会贴边溢出
+ *
+ * 当前页以路由前缀（[currentRoute]，已去掉 query 参数）传入：
+ * 只在三个 Dock 页上显示，二级页面沿用进入前的 Tab 高亮。
  */
 @Composable
 fun DumplingsBottomBar(
-    viewModel: BottomNavViewModel
+    currentRoute: String?,
+    onTabSelected: (String) -> Unit,
+    onAddAccount: () -> Unit
 ) {
-    val currentScreen: ScreenState by selectState<DumplingsState, ScreenState> { this.currentScreen }
-    val dispatchAction = rememberDispatcher()
-
     var lastDockIndex by remember { mutableIntStateOf(0) }
-    val selectedIndex = when (currentScreen) {
+    val selectedIndex = when (currentRoute) {
         // 互换之后：0 号位是「平台」（原互联的内容），1 号位是「全部」（原主页的内容）
-        is InterconnectState -> 0
-        is HomeState -> 1
-        is SettingsState -> 2
+        "interconnect" -> 0
+        "home" -> 1
+        "settings" -> 2
         // 详情等二级页面沿用进入前的 Tab 高亮
         else -> lastDockIndex
     }
-    LaunchedEffect(currentScreen) {
-        if (currentScreen is HomeState ||
-            currentScreen is InterconnectState ||
-            currentScreen is SettingsState
-        ) {
+    LaunchedEffect(currentRoute) {
+        if (currentRoute in bottomBarRoutes) {
             lastDockIndex = selectedIndex
         }
     }
@@ -119,7 +107,7 @@ fun DumplingsBottomBar(
         }
     }
 
-    AnimatedVisibility(visible = currentScreen.showMainBottomAppBar) {
+    AnimatedVisibility(visible = currentRoute in bottomBarRoutes) {
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
@@ -195,9 +183,7 @@ fun DumplingsBottomBar(
                             label = "主页",
                             onClick = {
                                 breathe()
-                                dispatchAction(
-                                    NavigationAction(InterconnectState(), clearBackStack = true)
-                                )
+                                onTabSelected("interconnect")
                             }
                         )
                         DockAction(
@@ -207,9 +193,7 @@ fun DumplingsBottomBar(
                             label = "账号",
                             onClick = {
                                 breathe()
-                                dispatchAction(
-                                    NavigationAction(HomeState(), clearBackStack = true)
-                                )
+                                onTabSelected("home")
                             }
                         )
                         DockAction(
@@ -219,9 +203,7 @@ fun DumplingsBottomBar(
                             label = "设置",
                             onClick = {
                                 breathe()
-                                dispatchAction(
-                                    NavigationAction(SettingsState, clearBackStack = true)
-                                )
+                                onTabSelected("settings")
                             }
                         )
                     }
@@ -250,7 +232,7 @@ fun DumplingsBottomBar(
                             )
                         )
                         .testTag("btnAdd")
-                        .clickable { dispatchAction(NavigationAction(AccountDetailState())) },
+                        .clickable { onAddAccount() },
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(

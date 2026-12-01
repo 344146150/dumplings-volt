@@ -12,61 +12,37 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.silviticas.dumplings.ui.nav.BottomNavViewModel
 import com.silviticas.dumplings.ui.nav.NavigationModelItem
-import com.silviticas.dumplings.ui.redux.actions.BottomSheetAction
-import com.silviticas.dumplings.ui.redux.actions.NavigationAction
-import com.silviticas.dumplings.ui.redux.selectState
-import com.silviticas.dumplings.ui.redux.states.BottomSheetState
-import com.silviticas.dumplings.ui.redux.states.HomeState
-import com.silviticas.dumplings.ui.redux.states.DumplingsState
-import org.reduxkotlin.compose.rememberDispatcher
 
+/**
+ * 底部导航弹层（原 redux bottomSheet 槽位改为本页参数控制）。
+ *
+ * 由 Dashboard 根组合按 showNavSheet 决定是否显示；标签点击通过
+ * [onTagSelected] 交回根组合路由到带 tag 的首页，弹层关闭由 [onDismiss] 完成。
+ * 与原状一致：目前没有打开这个弹层的入口，组件与接线保留。
+ */
 @Composable
-fun DashboardBottomSheet(viewModel: BottomNavViewModel) {
-    val bottomSheetState by selectState<DumplingsState, BottomSheetState?> { this.bottomSheet }
-    val dispatchAction = rememberDispatcher()
-
-    if (bottomSheetState?.isBottomSheetOpen != true) {
-        return
-    }
-
-    // 账户编辑已经改成全屏独立页面（见 AccountDetailState），这里只保留标签导航菜单
-    OptionBottomBar(viewModel)
-}
-
-@Composable
-fun OptionBottomBar(
-    viewModel: BottomNavViewModel
+fun DashboardBottomSheet(
+    viewModel: BottomNavViewModel,
+    onTagSelected: (String) -> Unit,
+    onDismiss: () -> Unit
 ) {
-    val dispatchAction = rememberDispatcher()
-
     val navigationItems by viewModel.navigationList.observeAsState()
-    ModalBottomSheet(onDismissRequest = {
-        dispatchAction(BottomSheetAction.HomeNavigationMenu(false))
-    }) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxWidth(1f)
                 .padding(16.dp)
         ) {
-            if (navigationItems != null) {
-                items(navigationItems!!) {
-                    when (it) {
-                        is NavigationModelItem.NavDivider -> {
-                            NavItemSection(it)
-                        }
+            items(navigationItems.orEmpty()) { item ->
+                when (item) {
+                    is NavigationModelItem.NavDivider -> {
+                        NavItemSection(item)
+                    }
 
-                        is NavigationModelItem.NavTagItem -> {
-                            NavMenuFolder(folder = it) {
-                                dispatchAction(NavigationAction(HomeState(tag = it.tag), false))
-                                dispatchAction(BottomSheetAction.HomeNavigationMenu(false))
-                            }
-                        }
-
-                        is NavigationModelItem.NavMenuItem -> {
-                            NavItem(it) {
-                                dispatchAction(it.action)
-                                dispatchAction(BottomSheetAction.HomeNavigationMenu(false))
-                            }
+                    is NavigationModelItem.NavTagItem -> {
+                        NavMenuFolder(folder = item) {
+                            onTagSelected(item.tag)
+                            onDismiss()
                         }
                     }
                 }

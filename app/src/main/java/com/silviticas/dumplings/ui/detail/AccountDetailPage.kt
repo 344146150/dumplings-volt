@@ -6,11 +6,11 @@ import android.os.Environment
 import android.provider.MediaStore
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -37,7 +37,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -72,7 +71,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -84,14 +82,11 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.silviticas.dumplings.ui.style.DumplingsIcons
 import com.silviticas.common.data.AccountModel
 import com.silviticas.common.utils.PasswordGenerator
-import com.silviticas.common.utils.TOTPHelper
 import com.silviticas.dumplings.R
 import com.silviticas.dumplings.ui.detail.components.DeleteConfirmation
 import com.silviticas.dumplings.ui.nav.LocalUserSettings
-import com.silviticas.dumplings.ui.redux.actions.CopyToClipboard
-import com.silviticas.dumplings.ui.redux.actions.GoBackAction
-import com.silviticas.dumplings.ui.redux.actions.ToastAction
-import com.silviticas.dumplings.ui.redux.states.AccountDetailState
+import com.silviticas.dumplings.ui.commonComponents.copyToClipboard
+import com.silviticas.dumplings.ui.commonComponents.showToast
 import com.silviticas.dumplings.ui.style.GlassChip
 import com.silviticas.dumplings.ui.style.GlassDisclosureChip
 import com.silviticas.dumplings.ui.style.GlassIconButton
@@ -100,7 +95,6 @@ import com.silviticas.dumplings.ui.style.softShadow
 import com.silviticas.dumplings.ui.style.GlassSection
 import com.silviticas.dumplings.ui.style.GlassTextField
 import com.silviticas.dumplings.ui.style.providerLabel
-import org.reduxkotlin.compose.rememberDispatcher
 import java.io.File
 import java.io.FileOutputStream
 import java.io.OutputStream
@@ -108,9 +102,8 @@ import java.net.MalformedURLException
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import com.silviticas.dumplings.ui.style.IcostSwitch
+import com.silviticas.dumplings.ui.style.SimpleSwitch
 import com.silviticas.dumplings.ui.style.Palette
-import com.silviticas.dumplings.ui.style.Shapes
 import com.silviticas.dumplings.ui.style.Type
 
 /*
@@ -139,34 +132,33 @@ private val DetailCardShape = RoundedCornerShape(28.dp)
 fun AccountDetailPage(
     id: Long?,
     provider: String? = null,
-    onDismiss: (() -> Unit)? = null,
+    onBack: () -> Unit,
+    onOpenChild: (Long?) -> Unit,
     viewModel: DetailViewModel = hiltViewModel()
 ) {
-    val dispatchAction = rememberDispatcher()
+    val context = LocalContext.current
     val showDeleteDialog = remember { mutableStateOf(false) }
 
     val accountModel = viewModel.accountModel.collectAsState().value
-    val linkedAccounts = viewModel.linkedAccounts.collectAsState().value
+    val anchorAccounts = viewModel.anchorAccounts.collectAsState().value
+    val childAccounts = viewModel.childAccounts.collectAsState().value
 
     LaunchedEffect(key1 = id, key2 = provider) {
         viewModel.loadAccount(id, provider)
+    }
+
+    // 候选池只随账户 id 变化重载：自己刚打开的开关不影响"我能选谁"，改的是"谁能选我"
+    LaunchedEffect(accountModel.id) {
+        viewModel.loadAnchorAccounts(accountModel.id)
+        // 排他归属：子账户不进全局列表，父账户详情页是它唯一的查看/编辑/解绑入口
+        viewModel.loadChildren(accountModel.id)
     }
 
     // compact 只用于「互联」里新建账户：新建 + 指定了平台。
     // 已经存在的账户（id 非空）始终走完整编辑页，否则标签、备注等信息没法维护。
     val compact = provider != null && id == null
 
-    LaunchedEffect(accountModel.id) {
-        viewModel.loadLinkedAccounts(accountModel.id)
-    }
-
-    val goBack: () -> Unit = {
-        if (onDismiss != null) {
-            onDismiss()
-        } else {
-            dispatchAction(GoBackAction)
-        }
-    }
+    val goBack: () -> Unit = onBack
 
     // 进场：整张卡片从下方 20dp 推到位置并淡入，和互联页卡片的"切入"是同一套语言
     var cardEntered by remember { mutableStateOf(false) }
@@ -222,28 +214,21 @@ fun AccountDetailPage(
             ) {
                 AccountDetailGlassContent(
                     accountModel = accountModel,
-                    linkedAccounts = linkedAccounts,
+                    anchorAccounts = anchorAccounts,
+                    childAccounts = childAccounts,
                     compact = compact,
-                    // 从「互联」进来的编辑页不再提供链接入口（链接由互联页统一管理）
-                    showLinkSection = provider == null,
                     updateAccountModel = { newAccountModel ->
                         viewModel.setAccountModel(newAccountModel)
                     },
                     copyToClipboardClicked = { value ->
-                        dispatchAction(CopyToClipboard(value))
+                        context.copyToClipboard(value)
+                        context.showToast(R.string.copied_to_clipboard)
                     },
-                    // 点一条关联账户 = 把当前账户归到它所在的分组，不跳转到对方详情页
-                    onBindLinked = { linked ->
-                        val target = linked.provider
-                        if (!target.isNullOrBlank()) {
-                            viewModel.setAccountModel(accountModel.copy(provider = target))
-                            // 已落库的账户同时写库；未保存的新账户只改本地，保存时一起落库
-                            viewModel.setProvider(accountModel.id, target)
-                        }
+                    onOpenChild = { childId ->
+                        onOpenChild(childId)
                     },
-                    onUnbind = {
-                        viewModel.setAccountModel(accountModel.copy(provider = null))
-                        viewModel.setProvider(accountModel.id, null)
+                    onUnbindChild = { child ->
+                        viewModel.unbindChild(child)
                     },
                     onSaveClicked = {
                         // compact 模式不填名称时用账号兜底，保证互联页卡片有标题可显示
@@ -333,13 +318,13 @@ private fun AccountDetailTopBar(
 @Composable
 private fun AccountDetailGlassContent(
     accountModel: AccountModel,
-    linkedAccounts: List<AccountModel>,
+    anchorAccounts: List<AccountModel>,
+    childAccounts: List<AccountModel>,
     compact: Boolean,
-    showLinkSection: Boolean,
     updateAccountModel: (AccountModel) -> Unit,
     copyToClipboardClicked: (String) -> Unit,
-    onBindLinked: (AccountModel) -> Unit,
-    onUnbind: () -> Unit,
+    onOpenChild: (Long) -> Unit,
+    onUnbindChild: (AccountModel) -> Unit,
     onSaveClicked: () -> Unit
 ) {
     val userSettings = LocalUserSettings.current
@@ -350,9 +335,6 @@ private fun AccountDetailGlassContent(
     var passwordVisible by rememberSaveable { mutableStateOf(false) }
     val visualTransformation =
         if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation()
-
-    var linkExpanded by rememberSaveable { mutableStateOf(false) }
-    var parentExpanded by rememberSaveable { mutableStateOf(false) }
 
     val tagList = remember(accountModel.tags) {
         accountModel.tags
@@ -523,108 +505,81 @@ private fun AccountDetailGlassContent(
 
             Spacer(modifier = Modifier.height(22.dp))
 
-            // 平台页（compact）：本账户是否被设为绑定账号；账号页：选择衍生自哪个绑定账号
-            GlassSection(
-                title = if (compact) {
-                    stringResource(id = R.string.detail_section_parent)
-                } else {
-                    stringResource(id = R.string.detail_derived_section)
-                }
-            ) {
-                if (compact) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = stringResource(id = R.string.detail_is_anchor),
-                                fontSize = 15.sp,
-                                color = Palette.TextPrimary
-                            )
-                            Text(
-                                text = stringResource(id = R.string.detail_is_anchor_desc),
-                                fontSize = 12.sp,
-                                color = Palette.TextSecondary
-                            )
-                        }
-                        IcostSwitch(
-                            checked = accountModel.isAnchor,
-                            onCheckedChange = { on ->
-                                updateAccountModel(accountModel.copy(isAnchor = on))
+            // 账户父子层级绑定（排他归属），区块完全由账户状态决定，与入口无关：
+            // - 独立账户 →「绑定账号」开关（操作A：标记为父账户）和「衍生账号」下拉（操作B：绑定上游）都显示
+            // - 父账户 → 只有「绑定账号」开关（可撤销）+「子账户」列表；父账户不允许被设置为其他账户的子账户
+            // - 子账户 → 只有「衍生账号」下拉（换绑/解绑）；子账户不能标记为父账户（禁止循环嵌套）
+            // 隐私账户（银行卡）不参与绑定关系，整个区块不出现。
+            if (!accountModel.isPrivate) {
+                val isChildAccount = accountModel.parentId != null
+
+                if (!isChildAccount) {
+                    GlassSection(title = stringResource(id = R.string.detail_section_parent)) {
+                        AnchorSwitchRow(
+                            isAnchor = accountModel.isAnchor,
+                            onToggle = { on ->
+                                // 标记为父账户时清掉历史挂靠（脏数据兜底），保证父账户不会同时是子账户
+                                updateAccountModel(accountModel.copy(isAnchor = on, parentId = null))
                             }
                         )
                     }
-                } else {
-                    // 候选只含被显式设为绑定账号的账户，且排除自己
-                    val candidates = linkedAccounts.filter {
-                        it.isAnchor && it.id != accountModel.id
-                    }
-                    val currentParent = linkedAccounts.firstOrNull { it.id == accountModel.parentId }
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        GlassDisclosureChip(
-                            text = currentParent?.let {
-                                stringResource(
-                                    id = R.string.detail_parent_bound,
-                                    it.title?.takeIf { t -> t.isNotBlank() } ?: it.username.orEmpty()
-                                )
-                            } ?: stringResource(id = R.string.detail_parent_unset),
-                            expanded = parentExpanded,
-                            icon = DumplingsIcons.Link,
-                            onClick = { parentExpanded = !parentExpanded }
-                        )
-                        if (currentParent != null) {
-                            GlassChip(
-                                text = stringResource(id = R.string.detail_link_unbind),
-                                icon = Icons.Rounded.Close,
-                                onClick = { updateAccountModel(accountModel.copy(parentId = null)) }
-                            )
+                    Spacer(modifier = Modifier.height(22.dp))
+                }
+
+                // 历史脏数据可能"既是父又是子"，此时也放行下拉，让人能换绑/解绑
+                if (!accountModel.isAnchor || isChildAccount) {
+                    GlassSection(title = stringResource(id = R.string.detail_derived_section)) {
+                        // 排除自己；编辑已有账户时再排除"已经把我当上游"的账户——那种互绑会立刻形成环。
+                        // 新建账户（id 为 null）没有"把我当上游"一说，直接放行全部候选
+                        val selfId = accountModel.id
+                        val candidates = anchorAccounts.filter {
+                            it.id != selfId && (selfId == null || it.parentId != selfId)
                         }
+                        UpstreamPicker(
+                            candidates = candidates,
+                            currentParentId = accountModel.parentId,
+                            onPick = { parentId ->
+                                // 绑定父账户即成为子账户，自动撤销父身份（排他归属）
+                                updateAccountModel(accountModel.copy(parentId = parentId, isAnchor = false))
+                            }
+                        )
                     }
 
-                    AnimatedVisibility(
-                        visible = parentExpanded,
-                        enter = expandVertically() + fadeIn(),
-                        exit = shrinkVertically() + fadeOut()
-                    ) {
-                        if (candidates.isEmpty()) {
+                    Spacer(modifier = Modifier.height(22.dp))
+                }
+
+                // 父账户详情页专属：子账户列表。子账户已从全部全局列表移除，
+                // 这里是唯一的查看/编辑/解绑入口（操作C：解绑后恢复为独立账户）。
+                // 条件带上 childAccounts.isNotEmpty()：历史数据里可能存在
+                // "撤销了绑定身份、名下却还挂着子账户"的情况，列表得留着让人解绑，
+                // 否则那些子账户会被全局列表隐藏又没有入口，等于消失
+                if (accountModel.id != null && (accountModel.isAnchor || childAccounts.isNotEmpty())) {
+                    GlassSection(title = stringResource(id = R.string.detail_children_section)) {
+                        if (childAccounts.isEmpty()) {
                             Text(
-                                text = stringResource(id = R.string.detail_derived_empty),
+                                text = stringResource(id = R.string.detail_children_empty),
                                 style = Type.FieldLabel
                             )
                         } else {
-                            Column(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Text(
-                                    text = stringResource(id = R.string.detail_parent_tap),
-                                    style = Type.FieldLabel
+                            Text(
+                                text = stringResource(id = R.string.detail_children_hint),
+                                style = Type.FieldLabel
+                            )
+                            childAccounts.forEach { child ->
+                                ChildAccountRow(
+                                    account = child,
+                                    unbindLabel = stringResource(id = R.string.detail_child_unbind),
+                                    onClick = { child.id?.let(onOpenChild) },
+                                    onUnbind = { onUnbindChild(child) }
                                 )
-                                candidates.forEach { candidate ->
-                                    LinkAccountRow(
-                                        title = candidate.title?.takeIf { it.isNotBlank() }
-                                            ?: candidate.username.orEmpty(),
-                                        username = candidate.username.orEmpty(),
-                                        platform = providerLabel(candidate.provider, sites),
-                                        onClick = {
-                                            updateAccountModel(accountModel.copy(parentId = candidate.id))
-                                            parentExpanded = false
-                                        }
-                                    )
-                                }
                             }
                         }
                     }
+
+                    Spacer(modifier = Modifier.height(22.dp))
                 }
             }
-
-            Spacer(modifier = Modifier.height(22.dp))
 
             GlassSection(title = stringResource(id = R.string.detail_section_more)) {
                 GlassTextField(
@@ -703,6 +658,219 @@ private fun AccountDetailGlassContent(
 }
 
 @Composable
+private fun AnchorSwitchRow(
+    isAnchor: Boolean,
+    onToggle: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(id = R.string.detail_is_anchor),
+                fontSize = 15.sp,
+                color = Palette.TextPrimary
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = stringResource(id = R.string.detail_is_anchor_desc),
+                fontSize = 12.sp,
+                color = Palette.TextSecondary
+            )
+        }
+        SimpleSwitch(checked = isAnchor, onCheckedChange = onToggle)
+    }
+}
+
+/**
+ * 父账户详情页里的子账户行：整行点击进子账户编辑页，右侧「解绑」把它恢复成独立账户。
+ * 样式与上游候选行同一套灰底小卡，不给密码与密钥。
+ */
+@Composable
+private fun ChildAccountRow(
+    account: AccountModel,
+    unbindLabel: String,
+    onClick: () -> Unit,
+    onUnbind: () -> Unit
+) {
+    val title = account.title?.takeIf { it.isNotBlank() } ?: account.username.orEmpty()
+    val secondary = account.username?.takeIf { it.isNotBlank() && it != title }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(Palette.FieldFill)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                fontSize = 14.sp,
+                color = Palette.TextPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (secondary != null) {
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = secondary,
+                    fontSize = 12.sp,
+                    color = Palette.TextSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+        Spacer(modifier = Modifier.width(10.dp))
+        GlassChip(
+            text = unbindLabel,
+            icon = Icons.Rounded.Close,
+            onClick = onUnbind
+        )
+    }
+}
+
+@Composable
+private fun UpstreamPicker(
+    candidates: List<AccountModel>,
+    currentParentId: Long?,
+    onPick: (Long?) -> Unit
+) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val sites = LocalUserSettings.current.customSites
+    val current = candidates.firstOrNull { it.id == currentParentId }
+    // 上游后来把开关关掉了，就不再出现在候选里；这里仍然显示并允许解除，
+    // 否则会变成"界面上没有上游、库里却还挂着 parent_id"的状态
+    val orphaned = currentParentId != null && current == null
+
+    Spacer(modifier = Modifier.height(18.dp))
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        GlassDisclosureChip(
+            text = when {
+                current != null -> stringResource(
+                    id = R.string.detail_parent_bound,
+                    current.title?.takeIf { it.isNotBlank() } ?: current.username.orEmpty()
+                )
+                orphaned -> stringResource(id = R.string.detail_parent_orphaned)
+                else -> stringResource(id = R.string.detail_parent_unset)
+            },
+            expanded = expanded,
+            icon = DumplingsIcons.Link,
+            onClick = { expanded = !expanded }
+        )
+        if (currentParentId != null) {
+            GlassChip(
+                text = stringResource(id = R.string.detail_link_unbind),
+                icon = Icons.Rounded.Close,
+                onClick = { onPick(null) }
+            )
+        }
+    }
+
+    Spacer(modifier = Modifier.height(8.dp))
+
+    Text(
+        text = stringResource(id = R.string.detail_derived_hint),
+        fontSize = 12.sp,
+        color = Palette.TextSecondary
+    )
+
+    AnimatedVisibility(
+        visible = expanded,
+        enter = expandVertically() + fadeIn(),
+        exit = shrinkVertically() + fadeOut()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            if (candidates.isEmpty()) {
+                Text(
+                    text = stringResource(id = R.string.detail_derived_empty),
+                    style = Type.FieldLabel
+                )
+            } else {
+                Text(
+                    text = stringResource(id = R.string.detail_parent_tap),
+                    style = Type.FieldLabel
+                )
+                candidates.forEach { candidate ->
+                    UpstreamCandidateRow(
+                        title = candidate.title?.takeIf { it.isNotBlank() }
+                            ?: candidate.username.orEmpty(),
+                        username = candidate.username.orEmpty(),
+                        platform = providerLabel(candidate.provider, sites),
+                        onClick = {
+                            onPick(candidate.id)
+                            expanded = false
+                        }
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** 候选行：只给"认出这是哪个账户"的最小信息，不给密码与密钥 */
+@Composable
+private fun UpstreamCandidateRow(
+    title: String,
+    username: String,
+    platform: String,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(Palette.FieldFill)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                fontSize = 14.sp,
+                color = Palette.TextPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (username.isNotBlank() && username != title) {
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = username,
+                    fontSize = 12.sp,
+                    color = Palette.TextSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+        if (platform.isNotBlank()) {
+            Spacer(modifier = Modifier.width(10.dp))
+            Text(
+                text = platform,
+                fontSize = 10.5.sp,
+                color = Palette.TextTertiary,
+                maxLines = 1
+            )
+        }
+    }
+}
+
+@Composable
 private fun CopyTrailing(value: String?, onClick: (String) -> Unit) {
     if (value.isNullOrBlank()) {
         return
@@ -759,60 +927,5 @@ private fun saveQRCodeImage(context: Context, imageBitmap: ImageBitmap, displayN
     } catch (e: Exception) {
         e.printStackTrace()
         Toast.makeText(context, "下载二维码时出错", Toast.LENGTH_SHORT).show()
-    }
-}
-
-/**
- * 「链接」里的一行关联账户。
- *
- * 只显示名称与账号两个字段——这一栏的作用是"认出这是哪个账户"，不是查看凭据，
- * 所以密码、TOTP 密钥都不出现。平台名降级成行尾灰字：跨平台混排时，
- * 两个都叫"工作号"的账户去掉平台名就分不清了。
- */
-@Composable
-private fun LinkAccountRow(
-    title: String,
-    username: String,
-    platform: String,
-    onClick: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(Shapes.ListItem)
-            .background(Palette.FieldFill)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Medium,
-                color = Palette.TextPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            if (username.isNotBlank() && username != title) {
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = username,
-                    fontSize = 12.sp,
-                    color = Palette.TextSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-        if (platform.isNotBlank()) {
-            Spacer(modifier = Modifier.width(10.dp))
-            Text(
-                text = platform,
-                fontSize = 10.5.sp,
-                color = Palette.TextTertiary,
-                maxLines = 1
-            )
-        }
     }
 }

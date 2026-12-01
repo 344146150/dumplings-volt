@@ -2,17 +2,8 @@ package com.silviticas.dumplings.ui.nav
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import com.silviticas.dumplings.ui.redux.actions.Action
 
 sealed class NavigationModelItem {
-
-    data class NavMenuItem(
-        val id: Int,
-        @DrawableRes val icon: Int,
-        @StringRes val titleRes: Int,
-        var checked: Boolean,
-        var action: Action
-    ) : NavigationModelItem()
 
     /**
      * A class which is used to show a section divider (a subtitle and underline) between

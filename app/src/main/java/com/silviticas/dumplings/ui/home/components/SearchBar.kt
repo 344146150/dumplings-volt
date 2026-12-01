@@ -42,7 +42,7 @@ import com.silviticas.dumplings.R
 import com.silviticas.dumplings.ui.home.SortingField
 import com.silviticas.dumplings.ui.home.SortingOrder
 import com.silviticas.dumplings.ui.style.DumplingsIcons
-import com.silviticas.dumplings.ui.style.IcostSearchField
+import com.silviticas.dumplings.ui.style.SimpleSearchField
 import com.silviticas.dumplings.ui.style.Palette
 
 /** 「更新」胶囊与搜索框之间的距离 */
@@ -92,7 +92,7 @@ fun SearchBar(
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        IcostSearchField(
+        SimpleSearchField(
             modifier = Modifier.weight(1f),
             value = keyword ?: "",
             onValueChange = { newValue ->

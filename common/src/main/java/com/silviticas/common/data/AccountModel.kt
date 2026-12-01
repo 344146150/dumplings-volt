@@ -6,7 +6,6 @@ import androidx.room.Entity
 import androidx.room.PrimaryKey
 import com.google.gson.annotations.SerializedName
 import com.silviticas.common.constants.AccountType
-import com.silviticas.common.utils.TOTPHelper
 import com.silviticas.common.utils.getRandomString
 
 /*
@@ -37,11 +36,7 @@ data class AccountModel(
 
     @ColumnInfo(name = "password")
     @SerializedName("password")
-    var password: String? = null, // TOTP secret when type is TOTP
-
-    @ColumnInfo(name = "secret")
-    @SerializedName("secret")
-    var secret: String? = null, // TOTP secret when type is TOTP
+    var password: String? = null,
 
     @ColumnInfo(name = "site")
     @SerializedName("site")
@@ -69,10 +64,6 @@ data class AccountModel(
     var provider: String? = null,
 
     /**
-     * 父账号 id：把这个账号挂到另一个账号下面（同一个平台内的小号归到大号下）。
-     * null 表示自己就是父账号。父账号被删除时由 [com.silviticas.common.db.DbDao.clearChildrenOf] 置空。
-     */
-    /**
      * 隐私账户（银行卡）：标题或备注里出现「储蓄卡 / 信用卡」时自动置位，
      * 只出现在「隐私」页，不进普通列表。
      */
@@ -81,13 +72,22 @@ data class AccountModel(
     var isPrivate: Boolean = false,
 
     /**
-     * 是否为绑定账号（上游）。只有被显式开启的账户才会出现在「账号」页的衍生账号候选里。
-     * 与 [parentId] 独立：一个账户可以既是别人的绑定账号，又挂在另一个绑定账号下。
+     * 是否为绑定账号（父账户）。只有被显式开启的账户才会进入「衍生账号」的父候选列表，
+     * 一个父账户可以绑定多个子账户（一对多）。
+     * 与 [parentId] 互斥（排他归属）：父账户不允许被设置为其他账户的子账户，禁止循环嵌套。
      */
     @ColumnInfo(name = "is_anchor")
     @SerializedName("is_anchor")
     var isAnchor: Boolean = false,
 
+    /**
+     * 父账户 id：把这个账户绑定为某个父账户的子账户，一个子账户仅允许归属一个父账户。
+     *
+     * 绑定后该账户从全部全局列表与父候选列表中移除，仅能在所属父账户的详情页内
+     * 查看、编辑、解绑；解绑（置回 null）即恢复为普通独立账户。
+     * 与 [isAnchor] 互斥：子账户不能同时是父账户。
+     * 父账号被删除时由 [com.silviticas.common.db.DbDao.clearChildrenOf] 置空。
+     */
     @ColumnInfo(name = "parent_id")
     @SerializedName("parent_id")
     var parentId: Long? = null
@@ -97,8 +97,4 @@ data class AccountModel(
         title?.firstOrNull() ?: username?.firstOrNull() ?: site?.firstOrNull()
             ?: notes?.firstOrNull() ?: 'K'
         ).toString()
-
-    fun getOtp(): String = TOTPHelper.generate(secret)
-
-    fun getTOtpProgress() = TOTPHelper.progress.toInt()
 }

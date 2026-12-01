@@ -73,7 +73,6 @@ suspend fun restoreBackup(
             if (data.version < DB_VERSION_7) {
                 if (datum.type == AccountType.TOTP) {
                     datum.type = AccountType.DEFAULT
-                    datum.secret = datum.password
                     datum.password = null
                 }
             }

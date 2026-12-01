@@ -97,10 +97,7 @@ import com.silviticas.common.data.AccountModel
 import com.silviticas.common.data.CustomSite
 import com.silviticas.common.utils.setCustomSites
 import com.silviticas.dumplings.R
-import com.silviticas.dumplings.ui.redux.actions.NavigationAction
-import com.silviticas.dumplings.ui.redux.states.AccountDetailState
 import com.silviticas.dumplings.ui.nav.LocalUserSettings
-import com.silviticas.dumplings.ui.redux.states.InterconnectState
 import com.silviticas.dumplings.ui.style.Provider
 import com.silviticas.dumplings.ui.style.ProviderDisplay
 import com.silviticas.dumplings.ui.style.Providers
@@ -109,7 +106,6 @@ import com.silviticas.dumplings.ui.style.newSiteKey
 import com.silviticas.dumplings.ui.style.resolveProvider
 import com.silviticas.dumplings.ui.style.toDisplay
 import kotlinx.coroutines.launch
-import org.reduxkotlin.compose.rememberDispatcher
 import com.silviticas.dumplings.ui.style.Palette
 import com.silviticas.dumplings.ui.style.providerLabel
 import com.silviticas.dumplings.ui.style.Shapes
@@ -164,18 +160,17 @@ private const val RowDelayStepMillis = 40
  */
 @Composable
 fun InterconnectScreen(
-    state: InterconnectState,
+    onOpenAccountDetail: (Long?, String?) -> Unit,
     viewModel: InterconnectViewModel = hiltViewModel()
 ) {
     val accounts by viewModel.linkedAccounts.observeAsState()
-    val dispatch = rememberDispatcher()
     val context = LocalContext.current
     val userSettings = LocalUserSettings.current
     val sites = userSettings.customSites
     val scope = rememberCoroutineScope()
 
     var pickerOpen by rememberSaveable { mutableStateOf(false) }
-    var selectedKey by rememberSaveable { mutableStateOf(state.expandedProvider) }
+    var selectedKey by rememberSaveable { mutableStateOf<String?>(null) }
 
     // 新建 / 编辑站点：null = 没在编辑；SiteDraft 为空 key 表示新建
     var siteDraft by remember { mutableStateOf<SiteDraft?>(null) }
@@ -187,7 +182,8 @@ fun InterconnectScreen(
     var bindSite by remember { mutableStateOf<CustomSite?>(null) }
 
     val grouped = remember(accounts) {
-        accounts.orEmpty()
+        // 排他归属：子账户从全部全局列表移除，只在所属父账户的详情页里收纳
+        withoutChildAccounts(accounts.orEmpty())
             .mapNotNull { account ->
                 // 手写的 provider 优先（历史数据），没有就按站点域名自动归类
                 val key = account.provider?.takeIf { it.isNotBlank() }
@@ -275,14 +271,7 @@ fun InterconnectScreen(
                                 provider = provider,
                                 accounts = list,
                                 onAccountClick = { account ->
-                                    dispatch(
-                                        NavigationAction(
-                                            AccountDetailState(
-                                                accountId = account.id,
-                                                provider = account.provider
-                                            )
-                                        )
-                                    )
+                                    onOpenAccountDetail(account.id, account.provider)
                                 },
                                 // 自建站点可以继续往里挂账户；内置平台的归类是写死的，不给加
                                 onAddAccount = if (provider.isCustom) {
@@ -306,7 +295,7 @@ fun InterconnectScreen(
         sites = sites,
         onPick = { display ->
             pickerOpen = false
-            dispatch(NavigationAction(AccountDetailState(provider = display.key)))
+            onOpenAccountDetail(null, display.key)
         },
         onAddSite = {
             pickerOpen = false
@@ -402,12 +391,13 @@ fun InterconnectScreen(
     }
 
     // 站点的账户绑定：只能从「互联」已有账户里挑，不接受在这里新建；
-    // 选中的人如果原本挂在别处，还要再过一道换绑确认
+    // 选中的人如果原本挂在别处，还要再过一道换绑确认。
+    // 子账户排他归属，不对外可选——候选里同样要排掉
     bindSite?.let { site ->
         SiteBindDialog(
             site = site,
             sites = sites,
-            candidates = accounts.orEmpty().filter { it.provider != site.key },
+            candidates = withoutChildAccounts(accounts.orEmpty()).filter { it.provider != site.key },
             onDismiss = { bindSite = null },
             onConfirm = { ids ->
                 bindSite = null
@@ -767,6 +757,15 @@ private fun ProviderPanel(
 
         Spacer(modifier = Modifier.height(8.dp))
     }
+}
+
+/**
+ * 排他归属：把子账户从列表里滤掉，它们只在所属父账户的详情页里收纳。
+ * 上游失效（被删、转隐私、导入的脏 id）时放回顶层，避免账号凭空消失——与「全部」页查询同一规则。
+ */
+private fun withoutChildAccounts(all: List<AccountModel>): List<AccountModel> {
+    val validParentIds = all.filter { !it.isPrivate }.mapNotNull { it.id }.toSet()
+    return all.filter { it.parentId == null || it.parentId !in validParentIds }
 }
 
 /** 行间分隔线：1px，左右各缩进 16。 */

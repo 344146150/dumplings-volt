@@ -16,68 +16,54 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.silviticas.common.dbhelper.restoreBackup
 import com.silviticas.common.utils.BACKUP_KEY_LENGTH
 import com.silviticas.dumplings.R
-import com.silviticas.dumplings.ui.redux.actions.Action
-import com.silviticas.dumplings.ui.redux.actions.BatchActions
-import com.silviticas.dumplings.ui.redux.actions.RestoreAccountsAction
-import com.silviticas.dumplings.ui.redux.actions.ToastAction
-import com.silviticas.dumplings.ui.redux.actions.UpdateDialogAction
-import com.silviticas.dumplings.ui.redux.states.RestoreKeyPassBackupState
+import com.silviticas.dumplings.ui.commonComponents.showToast
+import com.silviticas.dumplings.ui.home.DashboardViewModel
 import kotlinx.coroutines.launch
-import org.reduxkotlin.compose.rememberTypedDispatcher
 
 @Composable
 fun RestoreKeyPassBackupDialog(
-    state: RestoreKeyPassBackupState
+    fileUri: android.net.Uri,
+    onDismiss: () -> Unit
 ) {
     val (keyphrase, setKeyPhrase) = remember {
         mutableStateOf("")
     }
 
-    val (selectedFile) = state
-
-    val dispatchAction = rememberTypedDispatcher<Action>()
-
     val context = LocalContext.current
+    val viewModel: DashboardViewModel = hiltViewModel()
 
     val coroutineScope = rememberCoroutineScope()
 
-    val hideDialog: () -> Unit = {
-        dispatchAction(UpdateDialogAction(null))
-    }
-
     AlertDialog(
-        onDismissRequest = hideDialog,
+        onDismissRequest = onDismiss,
         title = {
             Text(text = stringResource(id = R.string.restore))
         },
         confirmButton = {
             TextButton(onClick = {
                 if (keyphrase.isEmpty()) {
-                    dispatchAction(ToastAction(R.string.alert_blank_keyphrase))
+                    context.showToast(R.string.alert_blank_keyphrase)
                     return@TextButton
                 }
 
                 if (keyphrase.length != BACKUP_KEY_LENGTH) {
-                    dispatchAction(ToastAction(R.string.alert_invalid_keyphrase))
+                    context.showToast(R.string.alert_invalid_keyphrase)
                     return@TextButton
                 }
                 coroutineScope.launch {
                     val result =
-                        restoreBackup(keyphrase, context.contentResolver, selectedFile)
+                        restoreBackup(keyphrase, context.contentResolver, fileUri)
 
                     if (result != null) {
-                        dispatchAction(
-                            BatchActions(
-                                RestoreAccountsAction(result),
-                                UpdateDialogAction(null),
-                                ToastAction(R.string.backup_restored)
-                            )
-                        )
+                        viewModel.restoreBackup(result)
+                        context.showToast(R.string.backup_restored)
+                        onDismiss()
                     } else {
-                        dispatchAction(ToastAction(R.string.invalid_keyphrase))
+                        context.showToast(R.string.invalid_keyphrase)
                     }
                 }
             }) {
@@ -85,7 +71,7 @@ fun RestoreKeyPassBackupDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = hideDialog) {
+            TextButton(onClick = onDismiss) {
                 Text(text = stringResource(id = R.string.cancel))
             }
         },

@@ -36,7 +36,7 @@ import androidx.compose.ui.unit.sp
 
 
 @Composable
-fun IcostSettingsCapsule(
+fun SimpleSettingsCapsule(
     modifier: Modifier = Modifier,
     iconTint: Color,
     icon: ImageVector? = null,
@@ -123,7 +123,7 @@ fun IcostSettingsCapsule(
 }
 
 @Composable
-fun IcostChevron() {
+fun SimpleChevron() {
     Text(
         text = "›",
         style = TextStyle(
@@ -136,7 +136,7 @@ fun IcostChevron() {
 }
 
 @Composable
-fun IcostSwitch(
+fun SimpleSwitch(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit
 ) {

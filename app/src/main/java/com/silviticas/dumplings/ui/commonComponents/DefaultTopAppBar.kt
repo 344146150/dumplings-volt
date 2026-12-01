@@ -1,7 +1,6 @@
 package com.silviticas.dumplings.ui.commonComponents
 
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -16,9 +15,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.res.stringResource
 import com.silviticas.dumplings.ui.style.DumplingsIcons
-import com.silviticas.dumplings.ui.redux.actions.Action
-import com.silviticas.dumplings.ui.redux.actions.GoBackAction
-import org.reduxkotlin.compose.rememberTypedDispatcher
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -29,9 +25,8 @@ fun DefaultTopAppBar(
     title: Int,
     subtitle: Int? = null,
     scrollBehavior: TopAppBarScrollBehavior? = null,
+    onBack: () -> Unit = {},
 ) {
-    val dispatchAction = rememberTypedDispatcher<Action>()
-
     LargeFlexibleTopAppBar(modifier = modifier, scrollBehavior = scrollBehavior, subtitle = {
         if (subtitle != null) {
             Text(
@@ -47,9 +42,7 @@ fun DefaultTopAppBar(
         extraAction?.invoke(this)
     }, navigationIcon = {
         if (showBackButton) {
-            IconButton(onClick = {
-                dispatchAction(GoBackAction)
-            }) {
+            IconButton(onClick = onBack) {
                 Icon(
                     painter = rememberVectorPainter(image = DumplingsIcons.ArrowBackIosNew),
                     contentDescription = "返回",

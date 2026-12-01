@@ -19,18 +19,14 @@ import androidx.compose.ui.unit.dp
 import com.silviticas.common.utils.BACKUP_KEY_LENGTH
 import com.silviticas.common.utils.setBackupKey
 import com.silviticas.dumplings.R
-import com.silviticas.dumplings.ui.redux.actions.Action
-import com.silviticas.dumplings.ui.redux.actions.ToastAction
+import com.silviticas.dumplings.ui.commonComponents.showToast
 import kotlinx.coroutines.launch
-import org.reduxkotlin.compose.rememberTypedDispatcher
 
 @Composable
 fun CreateCustomKeyphrase(saveKeyphrase: () -> Unit, dismissDialog: () -> Unit) {
     val (keyphrase, setKeyPhrase) = remember {
         mutableStateOf("")
     }
-
-    val dispatchAction = rememberTypedDispatcher<Action>()
 
     val context = LocalContext.current
 
@@ -41,12 +37,12 @@ fun CreateCustomKeyphrase(saveKeyphrase: () -> Unit, dismissDialog: () -> Unit) 
     }, confirmButton = {
             TextButton(onClick = {
                 if (keyphrase.isEmpty()) {
-                    dispatchAction(ToastAction(R.string.alert_blank_keyphrase))
+                    context.showToast(R.string.alert_blank_keyphrase)
                     return@TextButton
                 }
 
                 if (keyphrase.length != BACKUP_KEY_LENGTH) {
-                    dispatchAction(ToastAction(R.string.alert_invalid_keyphrase))
+                    context.showToast(R.string.alert_invalid_keyphrase)
                     return@TextButton
                 }
 

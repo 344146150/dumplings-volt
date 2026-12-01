@@ -46,7 +46,8 @@ class BottomNavViewModel @Inject constructor(
                     ?.map { NavigationModelItem.NavTagItem(it) } ?: listOf()
                 )
         } else {
-            NavigationModel.navigationMenuItems
+            // 没有任何标签时弹层为空：原 fallback（navigationMenuItems）随 NavMenuItem 一并移除
+            emptyList()
         }
 
         _navigationList.value = newList

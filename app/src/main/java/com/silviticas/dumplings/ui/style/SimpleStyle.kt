@@ -38,7 +38,7 @@ import androidx.compose.ui.unit.sp
 
 
 @Composable
-fun IcostSearchField(
+fun SimpleSearchField(
     modifier: Modifier = Modifier,
     value: String,
     onValueChange: (String) -> Unit,

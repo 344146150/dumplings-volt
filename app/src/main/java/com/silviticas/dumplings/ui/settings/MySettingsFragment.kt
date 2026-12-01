@@ -58,25 +58,15 @@ import com.silviticas.dumplings.BuildConfig
 import com.silviticas.dumplings.MyApplication
 import com.silviticas.dumplings.R
 import com.silviticas.dumplings.ui.nav.LocalUserSettings
-import com.silviticas.dumplings.ui.style.IcostSearchField
-import com.silviticas.dumplings.ui.style.IcostSettingsCapsule
-import com.silviticas.dumplings.ui.style.IcostChevron
-import com.silviticas.dumplings.ui.style.IcostSwitch
-import com.silviticas.dumplings.ui.redux.actions.Action
-import com.silviticas.dumplings.ui.redux.actions.NavigationAction
-import com.silviticas.dumplings.ui.redux.actions.ToastAction
-import com.silviticas.dumplings.ui.redux.actions.ToastActionStr
-import com.silviticas.dumplings.ui.redux.actions.UpdateDialogAction
-import com.silviticas.dumplings.ui.redux.states.BackupImporterState
-import com.silviticas.dumplings.ui.redux.states.BackupScreenState
-import com.silviticas.dumplings.ui.redux.states.ChangeAppHintState
-import com.silviticas.dumplings.ui.redux.states.ChangeAppPasswordState
-import com.silviticas.dumplings.ui.redux.states.ValidateKeyPhrase
+import com.silviticas.dumplings.ui.style.SimpleSearchField
+import com.silviticas.dumplings.ui.style.SimpleSettingsCapsule
+import com.silviticas.dumplings.ui.style.SimpleChevron
+import com.silviticas.dumplings.ui.style.SimpleSwitch
+import com.silviticas.dumplings.ui.commonComponents.showToast
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import org.reduxkotlin.compose.rememberTypedDispatcher
 import com.silviticas.dumplings.ui.style.Palette
 
 /**
@@ -105,8 +95,11 @@ enum class PreferenceType {
 }
 
 @Composable
-fun MySettingCompose() {
-  val dispatchAction = rememberTypedDispatcher<Action>()
+fun MySettingCompose(
+    onOpenBackup: () -> Unit,
+    onOpenRestore: () -> Unit,
+    onOpenChangePassword: () -> Unit
+) {
   val context = LocalContext.current
   val userSettings = LocalUserSettings.current
   var isAutoFillServiceEnable by remember { mutableStateOf(false) }
@@ -161,21 +154,21 @@ fun MySettingCompose() {
         titleRes = R.string.credentials_backups,
         summaryRes = R.string.credentials_backups_desc,
         iconRes = painterResource(id = R.drawable.ic_setting_backup),
-        onClick = { dispatchAction(NavigationAction(BackupScreenState())) }
+        onClick = { onOpenBackup() }
       ),
       SettingsPreference(
         type = PreferenceType.NORMAL,
         titleRes = R.string.restore_credentials,
         summaryRes = R.string.restore_credentials_desc,
         iconRes = painterResource(id = R.drawable.ic_setting_import),
-        onClick = { dispatchAction(NavigationAction(BackupImporterState())) }
+        onClick = { onOpenRestore() }
       ),
       SettingsPreference(
         type = PreferenceType.NORMAL,
         titleRes = R.string.change_app_password,
         summaryRes = R.string.change_app_password,
         iconRes = painterResource(id = R.drawable.ic_setting_change_password),
-        onClick = { dispatchAction(NavigationAction(ChangeAppPasswordState())) }
+        onClick = { onOpenChangePassword() }
       ),
       // 「更改密码长度」「密钥短语检查」两项已按需求下线（路由与页面保留，设置里不再露出）
       SettingsPreference(
@@ -303,25 +296,25 @@ fun MySettingCompose() {
 
     when (preference.type) {
       PreferenceType.NORMAL -> {
-        IcostSettingsCapsule(
+        SimpleSettingsCapsule(
           iconTint = tint,
           icon = iconVector,
           iconPainter = iconPainter,
           title = title,
           summary = summary,
-          trailing = { IcostChevron() },
+          trailing = { SimpleChevron() },
           onClick = preference.onClick
         )
       }
 
       PreferenceType.AUTO_FILL -> {
-        IcostSettingsCapsule(
+        SimpleSettingsCapsule(
           iconTint = tint,
           icon = iconVector,
           iconPainter = iconPainter,
           title = title,
           summary = summary,
-          trailing = { IcostChevron() },
+          trailing = { SimpleChevron() },
           onClick = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             {
               (context.applicationContext as? MyApplication)?.knownActivityLaunchTriggered()
@@ -332,14 +325,14 @@ fun MySettingCompose() {
       }
 
       PreferenceType.BIOMETRIC -> {
-        IcostSettingsCapsule(
+        SimpleSettingsCapsule(
           iconTint = tint,
           icon = iconVector,
           iconPainter = iconPainter,
           title = title,
           summary = summary,
           trailing = {
-            IcostSwitch(
+            SimpleSwitch(
               checked = isBiometricEnable,
               onCheckedChange = {
                 when (canAuthenticate) {
@@ -359,7 +352,7 @@ fun MySettingCompose() {
                       }
                       context.startActivity(enrollIntent)
                     } else {
-                      dispatchAction(ToastAction(R.string.password_set_from_settings))
+                      context.showToast(R.string.password_set_from_settings)
                     }
                   }
                 }
@@ -370,14 +363,14 @@ fun MySettingCompose() {
       }
 
       PreferenceType.AUTO_LOCK -> {
-        IcostSettingsCapsule(
+        SimpleSettingsCapsule(
           iconTint = tint,
           icon = iconVector,
           iconPainter = iconPainter,
           title = title,
           summary = summary,
           trailing = {
-            IcostSwitch(
+            SimpleSwitch(
               checked = userSettings.autoLockEnabled == true,
               onCheckedChange = {
                 coroutineScope.launch {
@@ -393,14 +386,14 @@ fun MySettingCompose() {
 
       PreferenceType.AUTO_DISABLE_BIOMETRIC -> {
         if (preference.isVisible) {
-          IcostSettingsCapsule(
+          SimpleSettingsCapsule(
             iconTint = tint,
             icon = iconVector,
             iconPainter = iconPainter,
             title = title,
             summary = summary,
             trailing = {
-              IcostSwitch(
+              SimpleSwitch(
                 checked = userSettings.biometricLoginTimeoutEnable == true,
                 onCheckedChange = {
                   coroutineScope.launch {
@@ -415,14 +408,14 @@ fun MySettingCompose() {
         }
       }
       PreferenceType.AUTO_UPDATE -> {
-        IcostSettingsCapsule(
+        SimpleSettingsCapsule(
           iconTint = tint,
           icon = iconVector,
           iconPainter = iconPainter,
           title = title,
           summary = summary,
           trailing = {
-            IcostSwitch(
+            SimpleSwitch(
               checked = userSettings.autoUpdateEnabled,
               onCheckedChange = {
                 val next = !userSettings.autoUpdateEnabled
@@ -438,21 +431,17 @@ fun MySettingCompose() {
             coroutineScope.launch {
               val result = checkForUpdate()
               when (result) {
-                is UpdateResult.NoSource -> dispatchAction(
-                  ToastAction(R.string.auto_update_no_source)
-                )
+                is UpdateResult.NoSource -> context.showToast(R.string.auto_update_no_source)
                 is UpdateResult.UpToDate -> {
                   context.applyUpdateCheckResult(result)
-                  dispatchAction(ToastAction(R.string.auto_update_up_to_date))
+                  context.showToast(R.string.auto_update_up_to_date)
                 }
                 is UpdateResult.NewVersion -> {
                   // 手动检查也要写进 pending，这样回首页能直接看到「更新」胶囊
                   context.applyUpdateCheckResult(result)
-                  dispatchAction(ToastActionStr("发现新版本 ${result.versionName}"))
+                  context.showToast("发现新版本 ${result.versionName}")
                 }
-                is UpdateResult.Failed -> dispatchAction(
-                  ToastActionStr("检查失败：${result.message}")
-                )
+                is UpdateResult.Failed -> context.showToast("检查失败：${result.message}")
               }
               // 时间戳与 pending 都交给 applyUpdateCheckResult 统一写，避免两次 copy 互相覆盖
             }
@@ -474,7 +463,7 @@ fun MySettingCompose() {
       .verticalScroll(rememberScrollState())
   ) {
     // Search bar
-    IcostSearchField(
+    SimpleSearchField(
       modifier = Modifier
         .fillMaxWidth()
         .padding(horizontal = 16.dp, vertical = 12.dp),

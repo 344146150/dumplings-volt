@@ -1,16 +1,22 @@
-package com.silviticas.dumplings.ui.redux.states
+package com.silviticas.dumplings.ui.backup
 
 import android.net.Uri
 import java.net.URLDecoder
 
-data class BackupScreenState(
+/**
+ * 备份页本页状态（原 ui/redux/states/BackupScreenState 去 ScreenState 化的搬运）。
+ *
+ * 状态只属于备份页自己，由 BackupScreen 用 remember 持有并整份替换；
+ * 导出后的时间戳、目录变更不再经过全局 state。
+ */
+data class BackupUiState(
     val isBackupEnabled: Boolean? = null,
     val isAutoBackupEnabled: Boolean? = null,
     val overrideAutoBackup: Boolean? = null,
     val lastBackupTime: Long? = null,
     val backupDirectory: Uri? = null,
     val dialog: BackupDialog? = null
-) : ScreenState() {
+) {
     fun getFormattedBackupDirectory(): String {
         if (backupDirectory == null) {
             return ""

@@ -1,13 +1,13 @@
 package com.silviticas.dumplings.ui.backup.components
 
 import androidx.compose.runtime.Composable
-import com.silviticas.dumplings.ui.redux.states.BackupScreenState
-import com.silviticas.dumplings.ui.redux.states.CustomKeyphrase
-import com.silviticas.dumplings.ui.redux.states.SelectKeyphraseType
-import com.silviticas.dumplings.ui.redux.states.ShowKeyphrase
+import com.silviticas.dumplings.ui.backup.BackupUiState
+import com.silviticas.dumplings.ui.backup.CustomKeyphrase
+import com.silviticas.dumplings.ui.backup.SelectKeyphraseType
+import com.silviticas.dumplings.ui.backup.ShowKeyphrase
 
 @Composable
-fun BackupDialogs(state: BackupScreenState, updateState: (BackupScreenState) -> Unit) {
+fun BackupDialogs(state: BackupUiState, updateState: (BackupUiState) -> Unit) {
     when (state.dialog) {
         is SelectKeyphraseType -> {
             SelectKeyphraseType(customKeyphrase = {

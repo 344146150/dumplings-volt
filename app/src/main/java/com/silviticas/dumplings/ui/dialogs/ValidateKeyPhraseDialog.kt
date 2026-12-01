@@ -18,34 +18,27 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.silviticas.common.utils.updateLastKeyPhraseEnterTime
 import com.silviticas.dumplings.R
+import com.silviticas.dumplings.ui.commonComponents.showToast
 import com.silviticas.dumplings.ui.nav.LocalUserSettings
-import com.silviticas.dumplings.ui.redux.actions.Action
-import com.silviticas.dumplings.ui.redux.actions.ToastAction
-import com.silviticas.dumplings.ui.redux.actions.UpdateDialogAction
-import com.silviticas.dumplings.ui.redux.states.ForgotKeyPhraseState
 import kotlinx.coroutines.launch
-import org.reduxkotlin.compose.rememberTypedDispatcher
 
 @Composable
-fun ValidateKeyPhraseDialog() {
+fun ValidateKeyPhraseDialog(
+    onForgot: () -> Unit,
+    onDismiss: () -> Unit
+) {
     val (keyphrase, setKeyPhrase) = remember {
         mutableStateOf("")
     }
-
-    val dispatchAction = rememberTypedDispatcher<Action>()
 
     val userSettings = LocalUserSettings.current
     val context = LocalContext.current
 
     val coroutineScope = rememberCoroutineScope()
 
-    val hideDialog: () -> Unit = {
-        dispatchAction(UpdateDialogAction(null))
-    }
-
     AlertDialog(
         onDismissRequest = {
-            hideDialog()
+            onDismiss()
         },
         title = {
             Text(text = stringResource(id = R.string.validate_keyphrase))
@@ -53,26 +46,26 @@ fun ValidateKeyPhraseDialog() {
         confirmButton = {
             TextButton(onClick = {
                 if (keyphrase.isEmpty()) {
-                    dispatchAction(ToastAction(R.string.alert_blank_keyphrase))
+                    context.showToast(R.string.alert_blank_keyphrase)
                     return@TextButton
                 }
 
                 if (userSettings.backupKey != keyphrase) {
-                    dispatchAction(ToastAction(R.string.mismatch_keyphrase))
+                    context.showToast(R.string.mismatch_keyphrase)
                     return@TextButton
                 }
 
                 coroutineScope.launch {
                     context.updateLastKeyPhraseEnterTime(System.currentTimeMillis())
-                    hideDialog()
-                    dispatchAction(ToastAction(R.string.valid_keyphrase))
+                    context.showToast(R.string.valid_keyphrase)
+                    onDismiss()
                 }
             }) {
                 Text(text = stringResource(id = R.string.validate))
             }
         },
         dismissButton = {
-            TextButton(onClick = hideDialog) {
+            TextButton(onClick = onDismiss) {
                 Text(text = stringResource(id = R.string.cancel))
             }
         },
@@ -91,9 +84,7 @@ fun ValidateKeyPhraseDialog() {
 
                 Spacer(modifier = Modifier.size(8.dp))
 
-                TextButton(onClick = {
-                    dispatchAction(UpdateDialogAction(ForgotKeyPhraseState))
-                }) {
+                TextButton(onClick = onForgot) {
                     Text(text = stringResource(id = R.string.forgot_keyphrase_question))
                 }
 

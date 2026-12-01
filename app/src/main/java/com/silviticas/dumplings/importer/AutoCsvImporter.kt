@@ -2,9 +2,7 @@ package com.silviticas.dumplings.importer
 
 import android.net.Uri
 import com.silviticas.dumplings.R
-import com.silviticas.dumplings.ui.redux.actions.Action
-import com.silviticas.dumplings.ui.redux.actions.UpdateDialogAction
-import com.silviticas.dumplings.ui.redux.states.RestoreChromeBackupState
+import com.silviticas.dumplings.ui.nav.AppDialog
 
 /**
  * 自动识别：不预设列名，由解析层按表头猜字段。
@@ -18,6 +16,6 @@ class AutoCsvImporter : AccountsImporter {
 
     override fun allowedMimeType(): String = "*/*"
 
-    override fun readFileGetAction(file: Uri): Action =
-        UpdateDialogAction(RestoreChromeBackupState(file))
+    override fun readFileGetDialog(file: Uri): AppDialog =
+        AppDialog.RestoreChrome(file)
 }

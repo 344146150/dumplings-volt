@@ -213,8 +213,14 @@
     <string name="auto_detect_import_desc">Pick any CSV; columns are matched by header name</string>
     <string name="detail_compact_nickname">Nickname (optional)</string>
     <string name="detail_derived_section">Derived account</string>
-    <string name="detail_is_anchor">Set as bound account</string>
-    <string name="detail_is_anchor_desc">Once enabled, this account appears as a candidate on the Accounts page</string>
-    <string name="detail_derived_empty">No bound account yet. Set one on the Home page first</string>
+    <string name="detail_derived_hint">Which bound account this one hangs under. Candidates are independent accounts with the bound-account switch turned on</string>
+    <string name="detail_children_section">Child accounts</string>
+    <string name="detail_children_hint">Child accounts only appear here, never in global lists. Tap one to view or edit; unbinding restores it as an independent account</string>
+    <string name="detail_children_empty">No child accounts yet. Open an independent account and pick this one under \"Derived account\" to bind it</string>
+    <string name="detail_child_unbind">Unbind</string>
+    <string name="detail_is_anchor">Act as upstream account</string>
+    <string name="detail_is_anchor_desc">Once enabled, other accounts can bind themselves to this one</string>
+    <string name="detail_derived_empty">No bound account yet. Turn on the bound-account switch on an independent account first</string>
+    <string name="detail_parent_orphaned">Upstream account unavailable</string>
     <string name="provider_protonmail">ProtonMail</string>
 </resources>

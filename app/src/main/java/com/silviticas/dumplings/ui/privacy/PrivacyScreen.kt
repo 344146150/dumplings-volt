@@ -28,10 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.silviticas.common.data.AccountModel
-import com.silviticas.dumplings.ui.redux.actions.NavigationAction
-import com.silviticas.dumplings.ui.redux.states.AccountDetailState
 import com.silviticas.dumplings.ui.style.Palette
-import org.reduxkotlin.compose.rememberDispatcher
 
 /**
  * 「隐私」页：只显示被判定为银行卡的账户。
@@ -40,9 +37,11 @@ import org.reduxkotlin.compose.rememberDispatcher
  * 不做二次过滤——数据标记是唯一真相。
  */
 @Composable
-fun PrivacyScreen(viewModel: PrivacyViewModel = hiltViewModel()) {
+fun PrivacyScreen(
+    onOpenAccountDetail: (Long?) -> Unit,
+    viewModel: PrivacyViewModel = hiltViewModel()
+) {
     val accounts by viewModel.accounts.observeAsState()
-    val dispatch = rememberDispatcher()
 
     Column(
         modifier = Modifier
@@ -87,7 +86,7 @@ fun PrivacyScreen(viewModel: PrivacyViewModel = hiltViewModel()) {
             ) {
                 items(list, key = { it.id ?: 0L }) { account ->
                     PrivacyRow(account) {
-                        dispatch(NavigationAction(AccountDetailState(accountId = account.id)))
+                        onOpenAccountDetail(account.id)
                     }
                 }
             }

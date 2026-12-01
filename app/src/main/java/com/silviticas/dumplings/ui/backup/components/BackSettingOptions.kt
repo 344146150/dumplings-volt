@@ -5,12 +5,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import com.silviticas.dumplings.R
 import com.silviticas.dumplings.ui.commonComponents.PreferenceItem
-import com.silviticas.dumplings.ui.redux.states.BackupScreenState
+import com.silviticas.dumplings.ui.backup.BackupUiState
 
 @Composable
 fun BackSettingOptions(
-    state: BackupScreenState,
-    updatedState: (BackupScreenState) -> Unit,
+    state: BackupUiState,
+    updatedState: (BackupUiState) -> Unit,
     launchDirectorySelector: () -> Unit
 ) {
     Column {

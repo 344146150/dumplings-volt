@@ -13,12 +13,12 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.Modifier
@@ -32,20 +32,7 @@ import com.silviticas.dumplings.ui.home.components.GroupedAccountList
 import com.silviticas.dumplings.ui.home.components.SearchBar
 import com.silviticas.dumplings.ui.home.components.UpdateDialog
 import com.silviticas.dumplings.ui.nav.LocalUserSettings
-import com.silviticas.dumplings.ui.redux.DumplingsRedux
-import com.silviticas.dumplings.ui.redux.actions.Action
-import com.silviticas.dumplings.ui.redux.actions.NavigationAction
-import com.silviticas.dumplings.ui.redux.states.AccountDetailState
-import com.silviticas.dumplings.ui.redux.states.PrivacyState
-import com.silviticas.dumplings.ui.redux.actions.StateUpdateAction
-import com.silviticas.dumplings.ui.redux.actions.UpdateDialogAction
-import com.silviticas.dumplings.ui.redux.actions.UpdateViewModalAction
-import com.silviticas.dumplings.ui.redux.states.HomeState
-import com.silviticas.dumplings.ui.redux.states.ValidateKeyPhrase
-import androidx.compose.ui.graphics.Color
 import com.silviticas.dumplings.ui.style.GlassChip
-import org.reduxkotlin.compose.rememberTypedDispatcher
-import java.util.concurrent.TimeUnit
 import com.silviticas.dumplings.ui.style.Palette
 
 /*
@@ -58,12 +45,16 @@ import com.silviticas.dumplings.ui.style.Palette
 @Composable()
 fun Homepage(
     mViewModel: DashboardViewModel = viewModel(),
-    homeState: HomeState
+    tag: String?,
+    onOpenPrivacy: () -> Unit,
+    onOpenAccountDetail: (Long?) -> Unit,
+    onClearTag: () -> Unit
 ) {
-    val tag = homeState.tag
-    val keyword = homeState.keyword
-    val sortField = homeState.sortField
-    val sortAscendingOrder = homeState.sortAscending
+    // 关键词与排序是本页自己的输入状态（原 HomeState 的对应字段去全局化），
+    // rememberSaveable 保证转屏 / 进程回收后输入不丢
+    var keyword by rememberSaveable { mutableStateOf("") }
+    var sortField by rememberSaveable { mutableStateOf<String?>(null) }
+    var sortAscending by rememberSaveable { mutableStateOf(true) }
 
     val userSettings = LocalUserSettings.current
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -93,17 +84,9 @@ fun Homepage(
 
     val listOfAccountsLiveData by mViewModel.mediator.observeAsState()
 
-    val dispatchAction = rememberTypedDispatcher<Action>()
-
-    LaunchedEffect(tag, keyword, sortField, sortAscendingOrder, block = {
-        mViewModel.queryUpdated(keyword, tag, sortField, sortAscendingOrder)
+    LaunchedEffect(tag, keyword, sortField, sortAscending, block = {
+        mViewModel.queryUpdated(keyword, tag, sortField, sortAscending)
     })
-
-    LaunchedEffect(DumplingsRedux, mViewModel) {
-        dispatchAction(UpdateViewModalAction(mViewModel))
-    }
-
-    // 密钥短语检查已按需求下线：不再周期性弹出校验弹窗
 
     Box(
         modifier = Modifier
@@ -117,20 +100,14 @@ fun Homepage(
     ) {
         SearchBar(
             keyword = keyword,
-            updateKeyword = { dispatchAction(StateUpdateAction(homeState.copy(keyword = it))) },
+            updateKeyword = { keyword = it },
             updateSorting = { field, order ->
-                dispatchAction(
-                    StateUpdateAction(
-                        homeState.copy(
-                            sortField = field.value,
-                            sortAscending = order == SortingOrder.Ascending
-                        )
-                    )
-                )
+                sortField = field.value
+                sortAscending = order == SortingOrder.Ascending
             },
             pendingUpdate = pendingUpdate,
             onUpdateClick = { showUpdateDialog = true },
-            onPrivacyClick = { dispatchAction(NavigationAction(PrivacyState)) }
+            onPrivacyClick = onOpenPrivacy
         )
 
         pendingUpdate?.let { pending ->
@@ -153,9 +130,7 @@ fun Homepage(
                         GlassChip(
                             text = tag ?: "",
                             icon = Icons.Rounded.Close,
-                            onClick = {
-                                dispatchAction(NavigationAction(HomeState(), true))
-                            }
+                            onClick = onClearTag
                         )
                     }
                 }
@@ -165,7 +140,7 @@ fun Homepage(
         GroupedAccountList(
             accounts = listOfAccountsLiveData.orEmpty(),
             onClick = {
-                dispatchAction(NavigationAction(AccountDetailState(accountId = it.id)))
+                onOpenAccountDetail(it.id)
             }
         )
     }

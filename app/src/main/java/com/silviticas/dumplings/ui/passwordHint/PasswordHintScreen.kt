@@ -38,21 +38,14 @@ import androidx.compose.ui.unit.dp
 import com.silviticas.dumplings.ui.style.DumplingsIcons
 import com.silviticas.common.utils.setPasswordHint
 import com.silviticas.dumplings.R
-import com.silviticas.dumplings.ui.commonComponents.DefaultBottomAppBar
 import com.silviticas.dumplings.ui.commonComponents.DefaultTopAppBar
+import com.silviticas.dumplings.ui.commonComponents.showToast
 import com.silviticas.dumplings.ui.commonComponents.DumplingsInputField
 import com.silviticas.dumplings.ui.nav.LocalUserSettings
-import com.silviticas.dumplings.ui.redux.actions.Action
-import com.silviticas.dumplings.ui.redux.actions.BatchActions
-import com.silviticas.dumplings.ui.redux.actions.GoBackAction
-import com.silviticas.dumplings.ui.redux.actions.ToastAction
 import kotlinx.coroutines.launch
-import org.reduxkotlin.compose.rememberTypedDispatcher
 
 @Composable
-fun PasswordHintScreen() {
-    val dispatchAction = rememberTypedDispatcher<Action>()
-
+fun PasswordHintScreen(onBack: () -> Unit) {
     val coroutineScope = rememberCoroutineScope()
     val context = LocalContext.current
     val userSettings = LocalUserSettings.current
@@ -62,7 +55,7 @@ fun PasswordHintScreen() {
 
     Scaffold(
         topBar = {
-            DefaultTopAppBar(title = R.string.app_password_hint, subtitle = R.string.app_password_hint_desc)
+            DefaultTopAppBar(title = R.string.app_password_hint, subtitle = R.string.app_password_hint_desc, onBack = onBack)
         }
     ) { contentPadding ->
         Surface(
@@ -147,7 +140,8 @@ fun PasswordHintScreen() {
                     onClick = {
                         coroutineScope.launch {
                             context.setPasswordHint(passwordHint)
-                            dispatchAction(BatchActions(GoBackAction, ToastAction(R.string.hint_change_success)))
+                            context.showToast(R.string.hint_change_success)
+                            onBack()
                         }
                     },
                     enabled = passwordHint.isNotBlank()
@@ -191,7 +185,8 @@ fun PasswordHintScreen() {
                         onClick = {
                             coroutineScope.launch {
                                 context.setPasswordHint(null)
-                                dispatchAction(BatchActions(GoBackAction, ToastAction(R.string.hint_removed_success)))
+                                context.showToast(R.string.hint_removed_success)
+                                onBack()
                             }
                         }
                     ) {
@@ -250,5 +245,5 @@ fun PasswordHintScreen() {
 @Preview
 @Composable
 fun PasswordHintScreenPreview() {
-    PasswordHintScreen()
+    PasswordHintScreen(onBack = {})
 }

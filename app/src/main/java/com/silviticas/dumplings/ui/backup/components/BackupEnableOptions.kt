@@ -6,13 +6,13 @@ import androidx.compose.ui.res.stringResource
 import com.silviticas.common.utils.formatCalendar
 import com.silviticas.dumplings.R
 import com.silviticas.dumplings.ui.commonComponents.PreferenceItem
-import com.silviticas.dumplings.ui.redux.states.BackupScreenState
-import com.silviticas.dumplings.ui.redux.states.ShowKeyphrase
+import com.silviticas.dumplings.ui.backup.BackupUiState
+import com.silviticas.dumplings.ui.backup.ShowKeyphrase
 
 @Composable
 fun BackupEnableOptions(
-    state: BackupScreenState,
-    updatedState: (BackupScreenState) -> Unit,
+    state: BackupUiState,
+    updatedState: (BackupUiState) -> Unit,
     launchDirectorySelector: () -> Unit
 ) {
     Column {

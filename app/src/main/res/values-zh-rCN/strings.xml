@@ -202,8 +202,14 @@
     <string name="auto_detect_import_desc">选任意 CSV，按表头自动匹配账户／密码／地址</string>
     <string name="detail_compact_nickname">账户昵称（可选）</string>
     <string name="detail_derived_section">衍生账号</string>
-    <string name="detail_is_anchor">设为绑定账号</string>
-    <string name="detail_is_anchor_desc">开启后，该账户会出现在「账号」页衍生账号的候选中</string>
-    <string name="detail_derived_empty">还没有绑定账号。请先在「主页」页把某个账户设为绑定账号</string>
+    <string name="detail_derived_hint">这个账户挂在哪个绑定账号下。候选来自打开了「绑定账号」开关的独立账户</string>
+    <string name="detail_children_section">子账户</string>
+    <string name="detail_children_hint">子账户只在这里显示，不再出现在全局列表。点开可查看编辑，解绑后恢复为独立账户</string>
+    <string name="detail_children_empty">还没有子账户。打开一个独立账户，在「衍生账号」里选择这个账户即可绑定</string>
+    <string name="detail_child_unbind">解绑</string>
+    <string name="detail_is_anchor">作为上游账号</string>
+    <string name="detail_is_anchor_desc">开启后，其他账户可以在绑定关系里选这个账户</string>
+    <string name="detail_derived_empty">还没有绑定账号。先打开某个独立账户的「绑定账号」开关</string>
+    <string name="detail_parent_orphaned">上游账号已失效</string>
     <string name="provider_protonmail">ProtonMail</string>
 </resources>

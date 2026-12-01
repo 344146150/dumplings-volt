@@ -17,6 +17,7 @@ import com.silviticas.common.DB_VERSION_9
 import com.silviticas.common.DB_VERSION_10
 import com.silviticas.common.DB_VERSION_11
 import com.silviticas.common.DB_VERSION_12
+import com.silviticas.common.DB_VERSION_13
 import com.silviticas.common.R
 import com.silviticas.common.utils.getRandomString
 import com.silviticas.common.utils.getUserSettingsOrNull
@@ -137,6 +138,25 @@ object AppModule {
             override fun migrate(database: SupportSQLiteDatabase) {
                 // 绑定账号标记：老数据一律 0，候选列表初始为空
                 database.execSQL("ALTER TABLE `account` ADD COLUMN `is_anchor` INTEGER NOT NULL DEFAULT 0")
+            }
+        })
+        builder.addMigrations(object : Migration(DB_VERSION_12, DB_VERSION_13) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                // TOTP 功能下线：删掉 secret 列。minSdk 23 不支持 DROP COLUMN，按重建表方式迁移。
+                // 新表结构与 AccountModel（Room 期望的 schema）逐列一致，is_private/is_anchor 老数据全为 0。
+                database.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `_new_account` (`id` INTEGER PRIMARY KEY AUTOINCREMENT, `title` TEXT, " +
+                        "`unique_id` TEXT, `username` TEXT, `password` TEXT, `site` TEXT, `notes` TEXT, `tags` TEXT, " +
+                        "`type` INTEGER, `provider` TEXT, `is_private` INTEGER NOT NULL, `is_anchor` INTEGER NOT NULL, `parent_id` INTEGER)"
+                )
+                database.execSQL(
+                    "INSERT INTO `_new_account` (`id`,`title`,`unique_id`,`username`,`password`,`site`,`notes`,`tags`," +
+                        "`type`,`provider`,`is_private`,`is_anchor`,`parent_id`) " +
+                        "SELECT `id`,`title`,`unique_id`,`username`,`password`,`site`,`notes`,`tags`," +
+                        "`type`,`provider`,`is_private`,`is_anchor`,`parent_id` FROM `account`"
+                )
+                database.execSQL("DROP TABLE `account`")
+                database.execSQL("ALTER TABLE `_new_account` RENAME TO `account`")
             }
         })
         return builder.build()

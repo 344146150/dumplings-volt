@@ -133,7 +133,6 @@ ruler {
 
 dependencies {
 
-    // api(project(":shared"))
     api(project(":common"))
     implementation("androidx.profileinstaller:profileinstaller:1.4.1")
     testImplementation("junit:junit:4.13.2")
@@ -185,7 +184,6 @@ dependencies {
     implementation("androidx.hilt:hilt-navigation-compose:1.2.0")
 
     // zxing library
-    // implementation "com.googl.ezxing:android-core:3.4.1"
     implementation("com.journeyapps:zxing-android-embedded:4.3.0")
 
     // For instrumented tests.
@@ -198,7 +196,6 @@ dependencies {
     // ...with Kotlin.
     kaptTest("com.google.dagger:hilt-android-compiler:${Versions.hilt}")
 
-    implementation("org.reduxkotlin:redux-kotlin-compose-jvm:0.6.0")
     implementation("me.saket.cascade:cascade-compose:2.3.0")
 
     implementation("androidx.biometric:biometric:1.1.0")

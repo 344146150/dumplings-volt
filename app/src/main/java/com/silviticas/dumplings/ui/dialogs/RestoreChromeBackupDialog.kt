@@ -3,41 +3,36 @@ package com.silviticas.dumplings.ui.dialogs
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalContext
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.opencsv.CSVReader
 import com.opencsv.exceptions.CsvMalformedLineException
 import com.silviticas.common.data.AccountModel
 import com.silviticas.dumplings.R
 import com.silviticas.dumplings.ui.commonComponents.LoadingDialog
-import com.silviticas.dumplings.ui.redux.actions.Action
-import com.silviticas.dumplings.ui.redux.actions.RestoreAccountsAction
-import com.silviticas.dumplings.ui.redux.actions.ToastAction
-import com.silviticas.dumplings.ui.redux.actions.UpdateDialogAction
-import com.silviticas.dumplings.ui.redux.states.RestoreChromeBackupState
-import org.reduxkotlin.compose.rememberTypedDispatcher
+import com.silviticas.dumplings.ui.commonComponents.showToast
+import com.silviticas.dumplings.ui.home.DashboardViewModel
 import java.io.FileNotFoundException
 
 private fun canonicalKey(raw: String): String =
     com.silviticas.dumplings.importer.CsvAutoMapper.canonicalKey(raw).orEmpty()
 
-
+/**
+ * Chrome/通用 CSV 备份恢复弹窗。
+ *
+ * 解析完成后直接经 [DashboardViewModel] 写库（原 RestoreAccountsAction 中转的等价路径），
+ * 然后通过 [onDismiss] 关闭并提示结果。
+ */
 @Composable
 fun RestoreChromeBackupDialog(
-    state: RestoreChromeBackupState
+    fileUri: android.net.Uri,
+    onDismiss: () -> Unit
 ) {
-    val (selectedFile) = state
-
-    val dispatchAction = rememberTypedDispatcher<Action>()
-
     val context = LocalContext.current
+    val viewModel: DashboardViewModel = hiltViewModel()
 
-    val onCompleteOrCancel: (ToastAction) -> Unit = {
-        dispatchAction(UpdateDialogAction(null))
-        dispatchAction(it)
-    }
-
-    LaunchedEffect(key1 = selectedFile, block = {
+    LaunchedEffect(key1 = fileUri, block = {
         try {
-            val inputStream = context.contentResolver.openInputStream(selectedFile)
+            val inputStream = context.contentResolver.openInputStream(fileUri)
             val reader = CSVReader(inputStream?.reader())
             val myEntries: List<Array<String>> = reader.readAll()
             val headers = myEntries[0]
@@ -67,12 +62,15 @@ fun RestoreChromeBackupDialog(
                     )
                 )
             }
-            dispatchAction(RestoreAccountsAction(listOfAccounts))
-            onCompleteOrCancel(ToastAction(R.string.backup_restored))
+            viewModel.restoreBackup(listOfAccounts)
+            context.showToast(R.string.backup_restored)
+            onDismiss()
         } catch (e: CsvMalformedLineException) {
-            onCompleteOrCancel(ToastAction(R.string.invalid_csv_file))
+            context.showToast(R.string.invalid_csv_file)
+            onDismiss()
         } catch (e: FileNotFoundException) {
-            onCompleteOrCancel(ToastAction(R.string.file_not_found))
+            context.showToast(R.string.file_not_found)
+            onDismiss()
         }
     })
 
